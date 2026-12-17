@@ -1,0 +1,1961 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>247 EV Charging Station (ภูเก็ต) - Interactive Dashboard & Simulation</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt, Kanit & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        prompt: ['Prompt', 'sans-serif'],
+                        kanit: ['Kanit', 'sans-serif'],
+                        sans: ['"Plus Jakarta Sans"', 'Prompt', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', 'Prompt', sans-serif;
+            background: linear-gradient(135deg, #f0fdfa 0%, #f8fafc 45%, #ecfeff 100%);
+            color: #0f172a;
+            overflow-x: hidden;
+        }
+        h1, h2, h3, .font-heading { font-family: 'Kanit', sans-serif; }
+
+        /* Custom Slider */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 8px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #10b981, #0d9488);
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(16, 185, 129, 0.45);
+            border: 3px solid #ffffff;
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.18); }
+
+        /* Scene Animations */
+        @keyframes cloudDrift {
+            0% { transform: translateX(-180px); }
+            100% { transform: translateX(1280px); }
+        }
+        @keyframes energyDash {
+            from { stroke-dashoffset: 24; }
+            to { stroke-dashoffset: 0; }
+        }
+        @keyframes spinDrum {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes popMoney {
+            0% { opacity: 0; transform: translateY(0px) scale(0.7); }
+            20% { opacity: 1; transform: translateY(-14px) scale(1.08); }
+            80% { opacity: 1; transform: translateY(-44px) scale(1); }
+            100% { opacity: 0; transform: translateY(-64px) scale(0.9); }
+        }
+        @keyframes neonPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.65; }
+        }
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.25; }
+            50% { opacity: 1; }
+        }
+        @keyframes roadCarPass {
+            0% { transform: translateX(-130px); }
+            100% { transform: translateX(1240px); }
+        }
+        @keyframes roadCarPassReverse {
+            0% { transform: translateX(1240px); }
+            100% { transform: translateX(-130px); }
+        }
+        @keyframes steamRise {
+            0% { opacity: 0; transform: translateY(3px); }
+            50% { opacity: 0.85; }
+            100% { opacity: 0; transform: translateY(-12px); }
+        }
+        @keyframes legSwingA {
+            0%, 100% { transform: rotate(-22deg); }
+            50% { transform: rotate(22deg); }
+        }
+        @keyframes legSwingB {
+            0%, 100% { transform: rotate(22deg); }
+            50% { transform: rotate(-22deg); }
+        }
+        @keyframes armSwingA {
+            0%, 100% { transform: rotate(18deg); }
+            50% { transform: rotate(-18deg); }
+        }
+        @keyframes armSwingB {
+            0%, 100% { transform: rotate(-18deg); }
+            50% { transform: rotate(18deg); }
+        }
+        @keyframes walkBob {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-2.5px); }
+        }
+        @keyframes actionBounce {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-3px) scale(1.05); }
+        }
+
+        .cloud-1 { animation: cloudDrift 36s linear infinite; }
+        .cloud-2 { animation: cloudDrift 50s linear infinite; animation-delay: -20s; }
+        .energy-flow { stroke-dasharray: 6 6; animation: energyDash 0.6s linear infinite; }
+        .drum-spin { transform-box: fill-box; transform-origin: center; animation: spinDrum 1.8s linear infinite; }
+        .money-pop { animation: popMoney 2.1s ease-out forwards; }
+        .neon-pulse { animation: neonPulse 1.5s ease-in-out infinite; }
+        .star-twinkle { animation: twinkle 2.4s ease-in-out infinite; }
+        .lane-right { animation: roadCarPass 11s linear infinite; }
+        .lane-left { animation: roadCarPassReverse 13s linear infinite; }
+        .steam { animation: steamRise 2.2s ease-out infinite; }
+        .sky-transition { transition: all 0.7s ease; }
+
+        /* Walking & Action Character Classes */
+        .char-walking .char-body-bob { animation: walkBob 0.36s ease-in-out infinite; }
+        .char-walking .leg-a { transform-box: fill-box; transform-origin: top center; animation: legSwingA 0.36s ease-in-out infinite; }
+        .char-walking .leg-b { transform-box: fill-box; transform-origin: top center; animation: legSwingB 0.36s ease-in-out infinite; }
+        .char-walking .arm-a { transform-box: fill-box; transform-origin: top center; animation: armSwingA 0.36s ease-in-out infinite; }
+        .char-walking .arm-b { transform-box: fill-box; transform-origin: top center; animation: armSwingB 0.36s ease-in-out infinite; }
+        .char-acting .char-bubble { animation: actionBounce 1.1s ease-in-out infinite; }
+
+        /* Night-mode rules from code.pdf */
+        .night-mode #lounge-window { fill: #fef08a; }
+        .night-mode #cafe-window { fill: #fde68a; }
+        .night-mode #laundry-window { fill: #e0f2fe; }
+        .night-mode #road-rect { fill: #1e293b; }
+        .night-mode #ground-rect { fill: #cbd5e1; }
+        .night-mode #lounge-roof-sign,
+        .night-mode text[data-sign="247"] {
+            fill: #f8fafc !important;
+            filter: drop-shadow(0 0 6px #38bdf8) drop-shadow(0 0 12px #10b981);
+        }
+
+        /* Hover lift & Tabs */
+        .hover-lift { transition: transform 0.22s ease, box-shadow 0.22s ease; }
+        .hover-lift:hover { transform: translateY(-3px); box-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.1); }
+        .tab-btn.active {
+            background: linear-gradient(135deg, #10b981, #0d9488);
+            color: #ffffff;
+            box-shadow: 0 6px 16px -4px rgba(16, 185, 129, 0.45);
+        }
+        .accordion-content { max-height: 0; overflow: hidden; transition: max-height 0.35s ease, opacity 0.35s ease; opacity: 0; }
+        .accordion-item.active .accordion-content { max-height: 600px; opacity: 1; }
+        .accordion-item.active .accordion-arrow { transform: rotate(180deg); }
+        .accordion-arrow { transition: transform 0.3s ease; }
+    </style>
+</head>
+<body class="min-h-screen pb-14">
+
+    <!-- Top Global Header -->
+    <header class="sticky top-0 z-40 backdrop-blur-md bg-white/90 border-b border-teal-100 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-200">
+                    <i class="fa-solid fa-charging-station text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight flex items-center gap-2">
+                        247 EV Charging Station
+                        <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">ภูเก็ต 24 ชม.</span>
+                    </h1>
+                    <p class="text-[11px] text-slate-500">Smart Investment. Sustainable Growth. • Interactive Business Dashboard</p>
+                </div>
+            </div>
+
+            <!-- Scenario Buttons -->
+            <div class="flex items-center gap-1.5 flex-wrap">
+                <button onclick="applyScenario('low')" id="btn-sc-low" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-amber-100 text-slate-700 transition flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-amber-500"></span> ต่ำ (10 คัน)
+                </button>
+                <button onclick="applyScenario('mid')" id="btn-sc-mid" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-600 text-white shadow-sm transition flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-white"></span> กลาง (20 คัน)
+                </button>
+                <button onclick="applyScenario('high')" id="btn-sc-high" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-teal-100 text-slate-700 transition flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-teal-500"></span> สูง (30 คัน)
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 space-y-6">
+
+        <!-- HERO SIMULATION CARD (Matches reference image layout) -->
+        <section class="bg-white rounded-3xl shadow-xl shadow-slate-200/70 border border-teal-100 overflow-hidden">
+            <!-- Row 1: Simulation Header Controls -->
+            <div class="px-4 sm:px-6 py-3.5 bg-gradient-to-r from-teal-50/80 via-white to-sky-50/70 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-sky-500 flex items-center justify-center text-white shadow-sm">
+                        <i class="fa-solid fa-mountain-sun text-lg"></i>
+                    </div>
+                    <div>
+                        <div class="font-bold text-slate-900 text-sm sm:text-base font-heading">ฉากจำลอง 247 EV Charging Station</div>
+                        <div class="text-xs text-teal-700 font-medium">ทำเลที่เลือก: <span id="header-loc-name">ถนนเทพกระษัตรี (สนามบิน-เข้าเมือง)</span></div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <!-- Location Dropdown -->
+                    <div class="relative">
+                        <i class="fa-solid fa-location-dot text-rose-500 absolute left-3 top-1/2 -translate-y-1/2 text-xs pointer-events-none"></i>
+                        <select id="loc-select" onchange="changeLocation(this.value)" class="pl-8 pr-8 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-medium text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-400 cursor-pointer">
+                            <option value="thep">ถนนเทพกระษัตรี (สนามบิน-เข้าเมือง)</option>
+                            <option value="bypass">ถนนบายพาส (Bypass Road Phuket)</option>
+                            <option value="bangtao">ย่านเชิงทะเล-บางเทา</option>
+                            <option value="kathu">กะทู้-ทางขึ้นป่าตอง</option>
+                            <option value="chalong">ฉลอง-ราไวย์</option>
+                        </select>
+                    </div>
+
+                    <!-- Spawn EV Button -->
+                    <button onclick="spawnCar()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white text-xs sm:text-sm font-semibold shadow-md shadow-emerald-200 active:scale-95 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-car-side"></i> ปล่อยรถ EV เข้าชาร์จเพิ่ม (<span id="active-cars-badge">2</span>)
+                    </button>
+
+                    <!-- Day / Night Toggle -->
+                    <button onclick="toggleDayNight()" id="daynight-btn" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 border border-amber-200 text-xs sm:text-sm font-semibold shadow-sm active:scale-95 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-sun text-amber-500" id="daynight-icon"></i> <span id="daynight-text">โหมดกลางวัน</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Row 2: Add-on Business Pairing Bar & Phase Switcher -->
+            <div class="px-4 sm:px-6 py-3 bg-white border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-bold text-slate-700 mr-1 flex items-center gap-1.5">
+                        <i class="fa-solid fa-cubes text-emerald-600"></i> จับคู่ธุรกิจเสริม "<span id="phase-label-inline">เฟส 1</span>":
+                    </span>
+                    <button onclick="toggleAddon('lounge')" id="chip-lounge" class="px-3 py-1.5 rounded-full text-xs font-semibold border transition flex items-center gap-1.5 bg-teal-500 text-white border-teal-500 shadow-sm">
+                        <i class="fa-solid fa-couch"></i> ห้องรับรองลูกค้า
+                    </button>
+                    <button onclick="toggleAddon('vending')" id="chip-vending" class="px-3 py-1.5 rounded-full text-xs font-semibold border transition flex items-center gap-1.5 bg-slate-50 text-slate-600 border-slate-200 hover:border-teal-400">
+                        <i class="fa-solid fa-box-open"></i> ตู้ Vending
+                    </button>
+                    <button onclick="toggleAddon('shoe')" id="chip-shoe" class="px-3 py-1.5 rounded-full text-xs font-semibold border transition flex items-center gap-1.5 bg-slate-50 text-slate-600 border-slate-200 hover:border-teal-400">
+                        <i class="fa-solid fa-shoe-prints"></i> ตู้ซัก-อบรองเท้า
+                    </button>
+                    <button onclick="toggleAddon('laundry')" id="chip-laundry" class="px-3 py-1.5 rounded-full text-xs font-semibold border transition flex items-center gap-1.5 bg-slate-50 text-slate-600 border-slate-200 hover:border-teal-400">
+                        <i class="fa-solid fa-soap"></i> ร้านสะดวกซัก 24 ชม.
+                    </button>
+                    <button onclick="toggleAddon('esport')" id="chip-esport" class="px-3 py-1.5 rounded-full text-xs font-semibold border transition flex items-center gap-1.5 bg-slate-50 text-slate-600 border-slate-200 hover:border-teal-400">
+                        <i class="fa-solid fa-gamepad"></i> inet & E-Sports
+                    </button>
+                </div>
+
+                <!-- Phase Toggle -->
+                <div class="inline-flex p-1 rounded-full bg-slate-100 border border-slate-200">
+                    <button onclick="setPhase(1)" id="btn-phase-1" class="px-3 py-1 rounded-full text-xs font-bold transition bg-slate-900 text-white shadow-sm">เฟส 1 (เริ่มต้น)</button>
+                    <button onclick="setPhase(2)" id="btn-phase-2" class="px-3 py-1 rounded-full text-xs font-bold transition text-slate-600 hover:text-slate-900">เฟส 2 (ขยายเต็มรูปแบบ)</button>
+                </div>
+            </div>
+
+            <!-- Row 3: Live SVG Animation Scene -->
+            <div class="relative w-full overflow-hidden bg-sky-400" style="aspect-ratio: 1120 / 450; min-height: 280px;">
+                <svg id="ev-scene" viewBox="0 0 1120 450" class="w-full h-full block select-none" preserveAspectRatio="xMidYMid slice">
+                    <defs>
+                        <linearGradient id="skyDay" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#0284c7"/>
+                            <stop offset="55%" stop-color="#38bdf8"/>
+                            <stop offset="100%" stop-color="#bae6fd"/>
+                        </linearGradient>
+                        <linearGradient id="skyNight" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#0f172a"/>
+                            <stop offset="60%" stop-color="#1e293b"/>
+                            <stop offset="100%" stop-color="#334155"/>
+                        </linearGradient>
+                        <linearGradient id="solarRoof" x1="0" y1="0" x2="1" y2="0">
+                            <stop offset="0%" stop-color="#1e3a8a"/>
+                            <stop offset="50%" stop-color="#0284c7"/>
+                            <stop offset="100%" stop-color="#1e40af"/>
+                        </linearGradient>
+                        <linearGradient id="canopyLight" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#fef08a" stop-opacity="0.4"/>
+                            <stop offset="100%" stop-color="#fef08a" stop-opacity="0"/>
+                        </linearGradient>
+                    </defs>
+
+                    <!-- Sky -->
+                    <rect id="sky-bg" x="0" y="0" width="1120" height="318" fill="url(#skyDay)" class="sky-transition"/>
+
+                    <!-- Stars (Night) -->
+                    <g id="night-stars" opacity="0" class="sky-transition">
+                        <circle cx="110" cy="40" r="2" fill="#fff" class="star-twinkle"/>
+                        <circle cx="290" cy="65" r="1.6" fill="#fef08a" class="star-twinkle" style="animation-delay:0.5s"/>
+                        <circle cx="480" cy="30" r="2" fill="#fff" class="star-twinkle" style="animation-delay:1.1s"/>
+                        <circle cx="670" cy="52" r="1.5" fill="#bae6fd" class="star-twinkle" style="animation-delay:0.3s"/>
+                        <circle cx="840" cy="35" r="2.2" fill="#fff" class="star-twinkle" style="animation-delay:0.8s"/>
+                    </g>
+
+                    <!-- Sun / Moon -->
+                    <g id="celestial-sun" class="sky-transition">
+                        <circle cx="980" cy="72" r="46" fill="#fde047" opacity="0.32"/>
+                        <circle cx="980" cy="72" r="32" fill="#fde047"/>
+                    </g>
+                    <g id="celestial-moon" opacity="0" class="sky-transition">
+                        <circle cx="980" cy="72" r="28" fill="#fef9c3"/>
+                        <circle cx="992" cy="64" r="24" fill="#1e293b"/>
+                    </g>
+
+                    <!-- Clouds -->
+                    <g class="cloud-1" opacity="0.92">
+                        <path d="M 40 72 Q 55 47 85 57 Q 108 35 138 53 Q 164 52 168 72 Z" fill="#ffffff"/>
+                    </g>
+                    <g class="cloud-2" opacity="0.78">
+                        <path d="M 10 104 Q 26 84 52 92 Q 68 74 90 88 Q 112 86 116 104 Z" fill="#ffffff"/>
+                    </g>
+
+                    <!-- Subtle City Skyline Silhouette -->
+                    <g fill="rgba(255,255,255,0.2)" id="skyline-layer">
+                        <rect x="180" y="185" width="42" height="133" rx="2"/>
+                        <rect x="230" y="160" width="36" height="158" rx="2"/>
+                        <rect x="330" y="175" width="48" height="143" rx="2"/>
+                        <rect x="415" y="192" width="38" height="126" rx="2"/>
+                        <rect x="700" y="182" width="44" height="136" rx="2"/>
+                        <rect x="755" y="165" width="38" height="153" rx="2"/>
+                        <rect x="860" y="188" width="48" height="130" rx="2"/>
+                    </g>
+
+                    <!-- Green Rolling Hills -->
+                    <path d="M 0 265 Q 160 205 340 245 Q 560 195 790 248 Q 960 210 1120 242 L 1120 318 L 0 318 Z" fill="#16a34a" id="hill-back"/>
+                    <path d="M 0 280 Q 240 240 480 272 Q 740 232 1120 274 L 1120 318 L 0 318 Z" fill="#22c55e" id="hill-front"/>
+
+                    <!-- Decorative Trees Grounded on y=318 -->
+                    <g transform="translate(18, 256)"><rect x="14" y="34" width="6" height="28" fill="#78350f"/><circle cx="17" cy="24" r="18" fill="#15803d"/><circle cx="12" cy="20" r="12" fill="#22c55e"/></g>
+                    <g transform="translate(310, 264)"><rect x="12" y="28" width="5" height="26" fill="#78350f"/><circle cx="14" cy="20" r="14" fill="#15803d"/><circle cx="11" cy="17" r="9" fill="#22c55e"/></g>
+                    <g transform="translate(1062, 250)"><rect x="16" y="38" width="6" height="30" fill="#78350f"/><circle cx="19" cy="26" r="20" fill="#15803d"/><circle cx="15" cy="22" r="13" fill="#22c55e"/></g>
+
+                    <!-- Continuous Station Ground Pad & Walkway (y=318 to y=354) -->
+                    <rect id="ground-rect" x="0" y="318" width="1120" height="36" fill="#e2e8f0" class="sky-transition"/>
+                    <line x1="0" y1="318" x2="1120" y2="318" stroke="#94a3b8" stroke-width="1.5"/>
+                    <!-- Curb Edge at y=354 -->
+                    <rect x="0" y="351" width="1120" height="5" fill="#94a3b8"/>
+
+                    <!-- ================= LEFT SLOT: LOUNGE (ห้องรับรองลูกค้า, grounded at y=318) ================= -->
+                    <g id="slot-lounge" transform="translate(28, 204)">
+                        <!-- Active Lounge Building (bottom at y=114 -> 204+114=318) -->
+                        <g id="lounge-active">
+                            <rect x="0" y="18" width="276" height="96" rx="6" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+                            <rect x="-6" y="10" width="288" height="14" rx="4" fill="#ffffff" stroke="#e2e8f0"/>
+                            <rect x="16" y="24" width="244" height="12" fill="#b45309"/>
+                            <!-- Glass Window -->
+                            <rect id="lounge-window" x="72" y="42" width="134" height="64" rx="6" fill="#e0f2fe" stroke="#cbd5e1" stroke-width="2" class="sky-transition"/>
+                            <!-- Wood Slats Right -->
+                            <g stroke="#b45309" stroke-width="3">
+                                <line x1="220" y1="42" x2="220" y2="106"/>
+                                <line x1="230" y1="42" x2="230" y2="106"/>
+                                <line x1="240" y1="42" x2="240" y2="106"/>
+                                <line x1="250" y1="42" x2="250" y2="106"/>
+                            </g>
+                            <!-- Sofa Inside -->
+                            <rect x="82" y="84" width="44" height="18" rx="4" fill="#d97706"/>
+                            <rect x="80" y="76" width="10" height="22" rx="3" fill="#b45309"/>
+                            <!-- AC Cool Breeze -->
+                            <rect x="135" y="48" width="32" height="7" rx="2" fill="#ffffff"/>
+                            <path d="M 144 60 Q 148 68 144 74" stroke="#38bdf8" stroke-width="2" fill="none" class="steam"/>
+                            <path d="M 156 60 Q 160 68 156 74" stroke="#38bdf8" stroke-width="2" fill="none" class="steam" style="animation-delay:0.7s"/>
+                            <text id="cafe-window" x="155" y="92" text-anchor="middle" font-size="9" font-weight="700" fill="#0f172a">Lounge &amp; คาเฟ่</text>
+                            <!-- Sign on Roof -->
+                            <text id="lounge-roof-sign" data-sign="247" x="138" y="4" text-anchor="middle" font-family="Kanit, sans-serif" font-size="14" font-weight="700" fill="#0f172a">247 EV Charging Station</text>
+                            <!-- Tall White Pylon Sign -->
+                            <g transform="translate(22, 42)">
+                                <rect x="0" y="0" width="42" height="72" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+                                <text data-sign="247" x="21" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">247</text>
+                                <text x="21" y="30" text-anchor="middle" font-size="8" font-weight="700" fill="#10b981">⚡ EV</text>
+                                <text x="21" y="40" text-anchor="middle" font-size="6" fill="#64748b">Charging</text>
+                                <text x="21" y="48" text-anchor="middle" font-size="6" fill="#64748b">Station</text>
+                                <rect x="5" y="54" width="32" height="10" rx="3" fill="#e0f2fe"/>
+                                <text x="21" y="61" text-anchor="middle" font-size="5" font-weight="700" fill="#0284c7" id="pylon-loc-label">เทพกระษัตรี</text>
+                            </g>
+                        </g>
+                        <!-- Future Slot Placeholder -->
+                        <g id="lounge-placeholder" opacity="0">
+                            <rect x="4" y="18" width="268" height="96" rx="14" fill="rgba(167,243,208,0.45)" stroke="#059669" stroke-width="2" stroke-dasharray="6 5"/>
+                            <text x="138" y="62" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">พื้นที่รอขยาย</text>
+                            <text x="138" y="80" text-anchor="middle" font-size="10" fill="#047857">(Future Slot: ห้องรับรองลูกค้า)</text>
+                        </g>
+                    </g>
+
+                    <!-- ================= CENTER: SOLAR CANOPY, DC 120 kW & EV BAYS (grounded at y=318) ================= -->
+                    <g id="ev-canopy">
+                        <polygon id="canopy-light-cone" points="350,196 730,196 755,318 330,318" fill="url(#canopyLight)" opacity="0" class="sky-transition"/>
+                        <!-- Steel Pillars (bottom at y=318) -->
+                        <rect x="382" y="198" width="12" height="120" fill="#94a3b8"/>
+                        <rect x="655" y="186" width="12" height="132" fill="#94a3b8"/>
+                        <!-- Angled Solar Roof -->
+                        <polygon points="340,198 720,178 720,190 340,210" fill="#10b981"/>
+                        <polygon points="338,192 722,171 722,181 338,202" fill="url(#solarRoof)" stroke="#ffffff" stroke-width="1.5"/>
+
+                        <!-- Bay Floor Markings on Pad (y=313..318) -->
+                        <rect x="394" y="313" width="122" height="5" rx="2.5" fill="#10b981" opacity="0.85"/>
+                        <rect x="604" y="313" width="122" height="5" rx="2.5" fill="#0ea5e9" opacity="0.85"/>
+
+                        <!-- Central DC 120 kW Charger Pedestal (x=538..576, bottom at y=318) -->
+                        <g transform="translate(538, 240)">
+                            <rect x="0" y="0" width="38" height="78" rx="6" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+                            <rect x="5" y="6" width="28" height="22" rx="3" fill="#1e293b"/>
+                            <text x="19" y="16" text-anchor="middle" font-size="7" font-weight="700" fill="#34d399">120kW</text>
+                            <text x="19" y="24" text-anchor="middle" font-size="5" fill="#94a3b8">DC FAST</text>
+                            <rect x="8" y="34" width="22" height="4" rx="2" fill="#10b981" class="neon-pulse"/>
+                            <circle cx="19" cy="52" r="5" fill="#10b981" opacity="0.25"/>
+                            <circle cx="19" cy="52" r="2.5" fill="#34d399"/>
+                        </g>
+
+                        <!-- Animated Glowing Charging Cables -->
+                        <path d="M 538 282 Q 522 296 508 294" stroke="#10b981" stroke-width="2.5" fill="none" class="energy-flow"/>
+                        <path d="M 576 282 Q 592 296 608 294" stroke="#38bdf8" stroke-width="2.5" fill="none" class="energy-flow"/>
+
+                        <!-- ============ EV BAY 1 (x=400..510, wheel bottom y=314, ground shadow y=318) ============ -->
+                        <g id="ev-car-1">
+                            <ellipse cx="454" cy="318" rx="50" ry="4" fill="#0f172a" opacity="0.24"/>
+                            <path d="M400,310 Q399,302 406,296 L422,282 Q430,275 446,275 L474,275 Q488,275 496,287 L506,296 Q510,301 510,308 Q510,314 503,314 L407,314 Q400,314 400,310 Z" fill="#334155" stroke="#0f172a" stroke-width="1.4"/>
+                            <path d="M408,303 Q455,299 500,303" fill="none" stroke="#64748b" stroke-width="1.2" opacity="0.8"/>
+                            <rect x="434" y="310" width="40" height="2.5" rx="1" fill="#0f172a" opacity="0.6"/>
+                            <path d="M425,281 Q433,277 446,277 L472,277 Q482,277 489,291 L421,291 Z" fill="#0f172a"/>
+                            <path d="M427,282 L453,282 L453,290 L424,290 Z" fill="#38bdf8" opacity="0.35"/>
+                            <path d="M457,282 L472,282 Q479,282 485,290 L457,290 Z" fill="#38bdf8" opacity="0.35"/>
+                            <path d="M477,288 L483,288 L484,292 L478,292 Z" fill="#475569"/>
+                            <rect x="442" y="295" width="7" height="1.8" rx="0.9" fill="#94a3b8"/>
+                            <rect x="466" y="295" width="7" height="1.8" rx="0.9" fill="#94a3b8"/>
+                            <path d="M498,298 L509,298 L509,301 L499,301 Z" fill="#fef08a"/>
+                            <rect x="401" y="296" width="8" height="3" rx="1.5" fill="#fb7185"/>
+                            <!-- Sport Alloy Wheels (bottom at y=314+9.5 -> centered y=304.5 so bottom = 314) -->
+                            <g transform="translate(422, 304.5)">
+                                <circle cx="0" cy="0" r="9.5" fill="#0f172a"/>
+                                <circle cx="0" cy="0" r="6" fill="#475569"/>
+                                <circle cx="0" cy="0" r="2.2" fill="#e2e8f0"/>
+                                <line x1="0" y1="-5.5" x2="0" y2="5.5" stroke="#cbd5e1" stroke-width="1.3"/>
+                                <line x1="-5.5" y1="0" x2="5.5" y2="0" stroke="#cbd5e1" stroke-width="1.3"/>
+                            </g>
+                            <g transform="translate(486, 304.5)">
+                                <circle cx="0" cy="0" r="9.5" fill="#0f172a"/>
+                                <circle cx="0" cy="0" r="6" fill="#475569"/>
+                                <circle cx="0" cy="0" r="2.2" fill="#e2e8f0"/>
+                                <line x1="0" y1="-5.5" x2="0" y2="5.5" stroke="#cbd5e1" stroke-width="1.3"/>
+                                <line x1="-5.5" y1="0" x2="5.5" y2="0" stroke="#cbd5e1" stroke-width="1.3"/>
+                            </g>
+                            <!-- Battery Bar 1 -->
+                            <rect x="428" y="250" width="52" height="18" rx="9" fill="#0f172a"/>
+                            <rect id="bat-bar-1" x="430" y="252" width="35" height="14" rx="7" fill="#10b981"/>
+                            <text id="bat-text-1" x="454" y="262.5" text-anchor="middle" fill="#fff" font-family="Kanit" font-size="9.5" font-weight="700">68%</text>
+                        </g>
+
+                        <!-- ============ EV BAY 2 (x=608..720, wheel bottom y=314, ground shadow y=318) ============ -->
+                        <g id="ev-car-2">
+                            <ellipse cx="664" cy="318" rx="51" ry="4" fill="#0f172a" opacity="0.22"/>
+                            <path d="M608,310 Q608,302 618,297 L636,285 Q647,277 664,277 L684,277 Q698,277 710,290 L718,298 Q721,303 720,309 Q719,314 712,314 L615,314 Q608,314 608,310 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+                            <path d="M618,303 Q665,299 710,303" fill="none" stroke="#cbd5e1" stroke-width="1.2"/>
+                            <path d="M639,282 Q650,279 664,279 L682,279 Q693,279 702,292 L630,292 Z" fill="#0f172a"/>
+                            <path d="M642,283 L663,283 L663,291 L634,291 Z" fill="#38bdf8" opacity="0.32"/>
+                            <path d="M667,283 L681,283 Q690,283 697,291 L667,291 Z" fill="#38bdf8" opacity="0.32"/>
+                            <rect x="652" y="295" width="7" height="1.8" rx="0.9" fill="#64748b"/>
+                            <rect x="678" y="295" width="7" height="1.8" rx="0.9" fill="#64748b"/>
+                            <path d="M708,298 L719,299 L719,302 L709,302 Z" fill="#fef08a"/>
+                            <rect x="609" y="298" width="8" height="3" rx="1.5" fill="#fb7185"/>
+                            <!-- Sport Alloy Wheels -->
+                            <g transform="translate(632, 304.5)">
+                                <circle cx="0" cy="0" r="9.5" fill="#0f172a"/>
+                                <circle cx="0" cy="0" r="6" fill="#cbd5e1"/>
+                                <circle cx="0" cy="0" r="2.2" fill="#334155"/>
+                                <line x1="0" y1="-5.5" x2="0" y2="5.5" stroke="#475569" stroke-width="1.3"/>
+                                <line x1="-5.5" y1="0" x2="5.5" y2="0" stroke="#475569" stroke-width="1.3"/>
+                            </g>
+                            <g transform="translate(696, 304.5)">
+                                <circle cx="0" cy="0" r="9.5" fill="#0f172a"/>
+                                <circle cx="0" cy="0" r="6" fill="#cbd5e1"/>
+                                <circle cx="0" cy="0" r="2.2" fill="#334155"/>
+                                <line x1="0" y1="-5.5" x2="0" y2="5.5" stroke="#475569" stroke-width="1.3"/>
+                                <line x1="-5.5" y1="0" x2="5.5" y2="0" stroke="#475569" stroke-width="1.3"/>
+                            </g>
+                            <!-- Battery Bar 2 -->
+                            <rect x="638" y="250" width="52" height="18" rx="9" fill="#0f172a"/>
+                            <rect id="bat-bar-2" x="640" y="252" width="18" height="14" rx="7" fill="#0ea5e9"/>
+                            <text id="bat-text-2" x="664" y="262.5" text-anchor="middle" fill="#fff" font-family="Kanit" font-size="9.5" font-weight="700">34%</text>
+                        </g>
+                    </g>
+
+                    <!-- ================= RIGHT SLOT 1: inet & E-Sports (grounded at y=318) ================= -->
+                    <g id="slot-esport" transform="translate(748, 242)">
+                        <g id="esport-placeholder">
+                            <rect x="0" y="0" width="102" height="76" rx="14" fill="rgba(167,243,208,0.52)" stroke="#059669" stroke-width="2" stroke-dasharray="6 4"/>
+                            <text x="51" y="34" text-anchor="middle" font-size="9.5" font-weight="700" fill="#065f46">พื้นที่รอขยาย</text>
+                            <text x="51" y="48" text-anchor="middle" font-size="7.5" fill="#047857">(Future Slot: E-Sport)</text>
+                        </g>
+                        <g id="esport-active" opacity="0">
+                            <rect x="0" y="4" width="102" height="72" rx="8" fill="#0f172a" stroke="#06b6d4" stroke-width="2"/>
+                            <rect x="8" y="-8" width="86" height="18" rx="5" fill="#0891b2" class="neon-pulse"/>
+                            <text x="51" y="4" text-anchor="middle" font-size="8" font-weight="700" fill="#ffffff">🎮 inet E-SPORT</text>
+                            <rect x="12" y="24" width="22" height="16" rx="2" fill="#38bdf8" class="neon-pulse"/>
+                            <rect x="40" y="24" width="22" height="16" rx="2" fill="#a855f7" class="neon-pulse"/>
+                            <rect x="68" y="24" width="22" height="16" rx="2" fill="#34d399" class="neon-pulse"/>
+                            <rect x="10" y="44" width="82" height="6" rx="2" fill="#334155"/>
+                            <text x="51" y="64" text-anchor="middle" font-size="7" fill="#38bdf8" font-weight="600">OPEN 24 HRS</text>
+                        </g>
+                    </g>
+
+                    <!-- ================= RIGHT SLOT 2: ร้านสะดวกซัก 24 ชม. (grounded at y=318) ================= -->
+                    <g id="slot-laundry" transform="translate(862, 242)">
+                        <g id="laundry-placeholder">
+                            <rect x="0" y="0" width="106" height="76" rx="14" fill="rgba(167,243,208,0.52)" stroke="#059669" stroke-width="2" stroke-dasharray="6 4"/>
+                            <text x="53" y="34" text-anchor="middle" font-size="9.5" font-weight="700" fill="#065f46">พื้นที่รอขยาย</text>
+                            <text x="53" y="48" text-anchor="middle" font-size="7.5" fill="#047857">(Future Slot: ซักอบ 24H)</text>
+                        </g>
+                        <g id="laundry-active" opacity="0">
+                            <rect x="0" y="4" width="106" height="72" rx="8" fill="#ffffff" stroke="#0ea5e9" stroke-width="2"/>
+                            <rect x="0" y="4" width="106" height="18" rx="4" fill="#0284c7"/>
+                            <text x="53" y="16" text-anchor="middle" font-size="7.5" font-weight="700" fill="#ffffff">🫧 ซัก-อบ 24 ชม.</text>
+                            <g transform="translate(26, 48)">
+                                <rect x="-14" y="-16" width="28" height="32" rx="4" fill="#e0f2fe" stroke="#0284c7"/>
+                                <circle cx="0" cy="2" r="9" fill="#0f172a"/>
+                                <path d="M -5 2 Q 0 -4 5 2 Q 0 8 -5 2" fill="#38bdf8" class="drum-spin"/>
+                            </g>
+                            <g transform="translate(56, 48)">
+                                <rect x="-14" y="-16" width="28" height="32" rx="4" fill="#e0f2fe" stroke="#0284c7"/>
+                                <circle cx="0" cy="2" r="9" fill="#0f172a"/>
+                                <path d="M -5 2 Q 0 -4 5 2 Q 0 8 -5 2" fill="#34d399" class="drum-spin"/>
+                            </g>
+                            <g transform="translate(86, 48)">
+                                <rect x="-14" y="-16" width="28" height="32" rx="4" id="laundry-window" stroke="#f59e0b"/>
+                                <circle cx="0" cy="2" r="9" fill="#0f172a"/>
+                                <path d="M -5 2 Q 0 -4 5 2 Q 0 8 -5 2" fill="#fbbf24" class="drum-spin"/>
+                            </g>
+                        </g>
+                    </g>
+
+                    <!-- ================= RIGHT SLOT 3: Vending & Shoe Washer (grounded at y=318) ================= -->
+                    <g id="slot-kiosk" transform="translate(980, 252)">
+                        <g id="kiosk-placeholder">
+                            <rect x="0" y="0" width="92" height="66" rx="14" fill="rgba(167,243,208,0.52)" stroke="#059669" stroke-width="2" stroke-dasharray="6 4"/>
+                            <text x="46" y="29" text-anchor="middle" font-size="9" font-weight="700" fill="#065f46">พื้นที่รอขยาย</text>
+                            <text x="46" y="42" text-anchor="middle" font-size="6.8" fill="#047857">(Vending / ตู้ซักรองเท้า)</text>
+                        </g>
+                        <g id="vending-active" opacity="0" transform="translate(0, 0)">
+                            <rect x="0" y="0" width="42" height="66" rx="5" fill="#0d9488" stroke="#0f172a" stroke-width="1.5"/>
+                            <rect x="5" y="6" width="32" height="36" rx="3" fill="#e0f2fe"/>
+                            <rect x="8" y="10" width="7" height="8" rx="1" fill="#f59e0b"/>
+                            <rect x="17" y="10" width="7" height="8" rx="1" fill="#10b981"/>
+                            <rect x="26" y="10" width="7" height="8" rx="1" fill="#ef4444"/>
+                            <rect x="8" y="24" width="7" height="8" rx="1" fill="#3b82f6"/>
+                            <rect x="17" y="24" width="7" height="8" rx="1" fill="#a855f7"/>
+                            <rect x="26" y="24" width="7" height="8" rx="1" fill="#f59e0b"/>
+                            <rect x="8" y="48" width="26" height="10" rx="2" fill="#0f172a"/>
+                            <text x="21" y="64" text-anchor="middle" font-size="5" fill="#ffffff" font-weight="700">VENDING</text>
+                        </g>
+                        <g id="shoe-active" opacity="0" transform="translate(48, 0)">
+                            <rect x="0" y="0" width="42" height="66" rx="5" fill="#f59e0b" stroke="#0f172a" stroke-width="1.5"/>
+                            <rect x="5" y="6" width="32" height="14" rx="2" fill="#0f172a"/>
+                            <text x="21" y="15" text-anchor="middle" font-size="6" fill="#fde047" font-weight="700">SHOE WASH</text>
+                            <circle cx="21" cy="40" r="12" fill="#ffffff" stroke="#0f172a"/>
+                            <text x="21" y="44" text-anchor="middle" font-size="11">👟</text>
+                        </g>
+                    </g>
+
+                    <!-- ================= ANIMATED PASSENGERS STEPPING OUT & VISITING SIDE BUSINESSES ================= -->
+                    <!-- Character feet sit cleanly at y=0 inside group, placed at y=318 so feet touch ground y=318 -->
+                    <g id="passenger-1" transform="translate(454, 318)" class="char-walking">
+                        <g class="char-body-bob">
+                            <!-- Shadow -->
+                            <ellipse cx="0" cy="0" rx="8" ry="2.2" fill="#0f172a" opacity="0.25"/>
+                            <!-- Legs (y=-12 to 0) -->
+                            <line class="leg-a" x1="-2.5" y1="-12" x2="-3.5" y2="0" stroke="#1e293b" stroke-width="3.2" stroke-linecap="round"/>
+                            <line class="leg-b" x1="2.5" y1="-12" x2="3.5" y2="0" stroke="#334155" stroke-width="3.2" stroke-linecap="round"/>
+                            <!-- Torso -->
+                            <rect x="-5.5" y="-24" width="11" height="13" rx="4" fill="#0ea5e9"/>
+                            <!-- Arms -->
+                            <line class="arm-a" x1="-5" y1="-22" x2="-8" y2="-13" stroke="#0284c7" stroke-width="2.6" stroke-linecap="round"/>
+                            <line class="arm-b" x1="5" y1="-22" x2="8" y2="-13" stroke="#0284c7" stroke-width="2.6" stroke-linecap="round"/>
+                            <!-- Head & Hair -->
+                            <circle cx="0" cy="-30" r="5.5" fill="#fde68a" stroke="#d97706" stroke-width="0.8"/>
+                            <path d="M -5.5 -31 Q 0 -37 5.5 -31 Z" fill="#1e293b"/>
+                        </g>
+                        <!-- Action / Speech Bubble -->
+                        <g class="char-bubble" transform="translate(0, -48)">
+                            <rect x="-15" y="-12" width="30" height="16" rx="8" fill="#ffffff" stroke="#0ea5e9" stroke-width="1.2"/>
+                            <text id="p1-emoji" x="0" y="-1" text-anchor="middle" font-size="10">☕</text>
+                        </g>
+                    </g>
+
+                    <g id="passenger-2" transform="translate(664, 318)" class="char-walking">
+                        <g class="char-body-bob">
+                            <ellipse cx="0" cy="0" rx="8" ry="2.2" fill="#0f172a" opacity="0.25"/>
+                            <line class="leg-a" x1="-2.5" y1="-12" x2="-3.5" y2="0" stroke="#0f172a" stroke-width="3.2" stroke-linecap="round"/>
+                            <line class="leg-b" x1="2.5" y1="-12" x2="3.5" y2="0" stroke="#334155" stroke-width="3.2" stroke-linecap="round"/>
+                            <rect x="-5.5" y="-24" width="11" height="13" rx="4" fill="#10b981"/>
+                            <line class="arm-a" x1="-5" y1="-22" x2="-8" y2="-13" stroke="#059669" stroke-width="2.6" stroke-linecap="round"/>
+                            <line class="arm-b" x1="5" y1="-22" x2="8" y2="-13" stroke="#059669" stroke-width="2.6" stroke-linecap="round"/>
+                            <circle cx="0" cy="-30" r="5.5" fill="#fed7aa" stroke="#ea580c" stroke-width="0.8"/>
+                            <path d="M -5.5 -31 Q 0 -37 5.5 -31 Z" fill="#451a03"/>
+                        </g>
+                        <g class="char-bubble" transform="translate(0, -48)">
+                            <rect x="-15" y="-12" width="30" height="16" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="1.2"/>
+                            <text id="p2-emoji" x="0" y="-1" text-anchor="middle" font-size="10">🥤</text>
+                        </g>
+                    </g>
+
+                    <!-- ================= MAIN 2-LANE ROAD (y=356 to y=450, NO FLOATING CARS) ================= -->
+                    <rect id="road-rect" x="0" y="356" width="1120" height="94" fill="#334155" class="sky-transition"/>
+                    <!-- Center Dashed Lane Divider -->
+                    <line x1="0" y1="402" x2="1120" y2="402" stroke="#f8fafc" stroke-width="2.5" stroke-dasharray="22 18" opacity="0.85"/>
+
+                    <!-- Upper Lane: Moving Left -> Right (wheel center y=26 inside group -> transform y=369 -> wheel bottom = 369+26+7 = 402 on lane line) -->
+                    <g transform="translate(0, 369)">
+                        <g class="lane-right">
+                            <ellipse cx="44" cy="33" rx="40" ry="3" fill="#0f172a" opacity="0.28"/>
+                            <path d="M2,23 Q2,16 10,13 L24,4 Q32,0 46,0 L62,0 Q70,0 78,9 L85,15 Q88,18 88,23 Q88,26 82,26 L7,26 Q2,26 2,23 Z" fill="#0ea5e9" stroke="#0369a1" stroke-width="1"/>
+                            <path d="M26,3 Q30,3 35,3 L60,3 Q67,3 73,11 L18,11 Z" fill="#0f172a" opacity="0.88"/>
+                            <path d="M28,4 L45,4 L45,10 L21,10 Z" fill="#bae6fd" opacity="0.38"/>
+                            <rect x="80" y="15" width="7" height="2.8" rx="1.2" fill="#fef08a"/>
+                            <rect x="3" y="15" width="6" height="2.8" rx="1.2" fill="#fb7185"/>
+                            <circle cx="20" cy="26" r="7" fill="#0f172a"/><circle cx="20" cy="26" r="3.6" fill="#e2e8f0"/>
+                            <circle cx="68" cy="26" r="7" fill="#0f172a"/><circle cx="68" cy="26" r="3.6" fill="#e2e8f0"/>
+                        </g>
+                    </g>
+
+                    <!-- Lower Lane: Moving Right -> Left (transform y=411 -> wheel bottom = 411+26+7 = 444 inside road) -->
+                    <g transform="translate(0, 411)">
+                        <g class="lane-left">
+                            <ellipse cx="44" cy="33" rx="40" ry="3" fill="#0f172a" opacity="0.28"/>
+                            <path d="M2,23 Q2,18 5,15 L12,9 Q20,0 28,0 L44,0 Q58,0 66,4 L80,13 Q88,16 88,23 Q88,26 83,26 L8,26 Q2,26 2,23 Z" fill="#475569" stroke="#1e293b" stroke-width="1"/>
+                            <path d="M17,11 Q23,3 30,3 L64,3 L72,11 Z" fill="#0f172a" opacity="0.88"/>
+                            <path d="M45,4 L62,4 L69,10 L45,10 Z" fill="#bae6fd" opacity="0.38"/>
+                            <rect x="3" y="15" width="7" height="2.8" rx="1.2" fill="#fef08a"/>
+                            <rect x="81" y="15" width="6" height="2.8" rx="1.2" fill="#fb7185"/>
+                            <circle cx="22" cy="26" r="7" fill="#0f172a"/><circle cx="22" cy="26" r="3.6" fill="#cbd5e1"/>
+                            <circle cx="70" cy="26" r="7" fill="#0f172a"/><circle cx="70" cy="26" r="3.6" fill="#cbd5e1"/>
+                        </g>
+                    </g>
+
+                    <!-- Dynamic Spawned Cars & Floating Revenue Popups -->
+                    <g id="extra-cars-layer"></g>
+                    <g id="popups-layer"></g>
+                </svg>
+            </div>
+
+            <!-- Row 4: Dark Summary Footer Bar -->
+            <div class="px-4 sm:px-6 py-3 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+                <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5">
+                    <span class="flex items-center gap-1.5">
+                        <i class="fa-solid fa-layer-group text-emerald-400"></i>
+                        <span id="footer-phase-title" class="text-slate-300">เฟส 1 ที่เปิดใช้งาน:</span>
+                        <strong id="footer-active-list" class="text-emerald-300">สถานีชาร์จ + ห้องรับรองลูกค้า</strong>
+                    </span>
+                    <span class="flex items-center gap-1.5">
+                        <i class="fa-solid fa-coins text-amber-400"></i>
+                        <span class="text-slate-300">งบธุรกิจเสริมเพิ่ม:</span>
+                        <strong id="footer-addon-budget" class="text-amber-300">+150,000 ฿</strong>
+                    </span>
+                    <span class="flex items-center gap-1.5">
+                        <i class="fa-solid fa-clock text-sky-400"></i>
+                        <span class="text-slate-300">คืนทุนโดยประมาณ:</span>
+                        <strong id="footer-payback" class="text-sky-300">~3.6 ปี</strong>
+                    </span>
+                </div>
+                <div class="text-xs text-slate-400">
+                    พื้นที่แนะนำ <strong class="text-slate-200">150–800 ตร.ม.</strong> • สัญญาเช่า <strong class="text-slate-200">5–10 ปี</strong>
+                </div>
+            </div>
+        </section>
+
+        <!-- GOOGLE MAPS PHUKET LOCATION SECTION -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-100">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-map-location-dot text-emerald-600"></i> แผนที่ทำเลศักยภาพในจังหวัดภูเก็ต (เปิด 24 ชม.)
+                    </h2>
+                    <p id="map-loc-desc" class="text-xs sm:text-sm text-slate-600 mt-1">
+                        เส้นทางหลักรับรถ EV เข้า-ออกสนามบินภูเก็ต ปริมาณรถเช่านักท่องเที่ยวและแท็กซี่ไฟฟ้าหนาแน่นตลอด 24 ชม. มองเห็นชัดเจน ติดถนนใหญ่
+                    </p>
+                </div>
+                <a id="gmap-ext-link" href="https://maps.google.com/?q=Thep+Krasattri+Road+Phuket+Thailand" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i> เปิดใน Google Maps
+                </a>
+            </div>
+
+            <!-- Quick Location Buttons -->
+            <div class="flex flex-wrap gap-2 mb-4">
+                <button onclick="changeLocation('thep')" id="mapbtn-thep" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white transition">ถนนเทพกระษัตรี</button>
+                <button onclick="changeLocation('bypass')" id="mapbtn-bypass" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-emerald-50 transition">ถนนบายพาส</button>
+                <button onclick="changeLocation('bangtao')" id="mapbtn-bangtao" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-emerald-50 transition">เชิงทะเล-บางเทา</button>
+                <button onclick="changeLocation('kathu')" id="mapbtn-kathu" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-emerald-50 transition">กะทู้-ทางขึ้นป่าตอง</button>
+                <button onclick="changeLocation('chalong')" id="mapbtn-chalong" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-emerald-50 transition">ฉลอง-ราไวย์</button>
+            </div>
+
+            <div class="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 h-72 sm:h-80 relative">
+                <div class="absolute top-3 left-3 z-10 bg-white/95 backdrop-blur px-3 py-1.5 rounded-xl shadow text-xs font-bold text-slate-800 border border-slate-200">
+                    <i class="fa-solid fa-location-pin text-rose-500 mr-1"></i> <span id="map-loc-title">ถนนเทพกระษัตรี (สนามบิน-เข้าเมือง)</span>
+                </div>
+                <iframe id="gmap-iframe" src="https://maps.google.com/maps?q=Thep+Krasattri+Road+Phuket+Thailand&t=&z=13&ie=UTF8&iwloc=&output=embed" class="w-full h-full border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+            </div>
+        </section>
+
+        <!-- KPI SUMMARY CARDS -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover-lift">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-medium text-slate-500">รายได้รวมต่อเดือน</span>
+                    <span class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center"><i class="fa-solid fa-sack-dollar"></i></span>
+                </div>
+                <div id="kpi-total-rev" class="text-2xl font-bold text-slate-900 font-heading">฿300,000</div>
+                <div class="text-xs text-slate-400 mt-1">สถานีชาร์จ EV + ธุรกิจเสริม</div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover-lift">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-medium text-slate-500">กำไรขั้นต้นค่าไฟ EV</span>
+                    <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-bolt"></i></span>
+                </div>
+                <div id="kpi-ev-gp" class="text-2xl font-bold text-emerald-700 font-heading">฿52,500</div>
+                <div id="kpi-ev-units" class="text-xs text-slate-400 mt-1">15,000 kWh / เดือน</div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover-lift">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-medium text-slate-500">ปริมาณไฟที่ใช้ต่อเดือน</span>
+                    <span class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center"><i class="fa-solid fa-plug-circle-bolt"></i></span>
+                </div>
+                <div id="kpi-kwh-month" class="text-2xl font-bold text-sky-700 font-heading">15,000 kWh</div>
+                <div id="kpi-kwh-day" class="text-xs text-slate-400 mt-1">500 kWh / วัน</div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover-lift">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-xs font-medium text-slate-500">คืนทุนโดยประมาณ</span>
+                    <span class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center"><i class="fa-solid fa-hourglass-half"></i></span>
+                </div>
+                <div id="kpi-payback" class="text-2xl font-bold text-slate-900 font-heading">~3.6 ปี</div>
+                <div id="kpi-total-capex-note" class="text-xs text-slate-400 mt-1">ฐานงบรวมธุรกิจเสริม</div>
+            </div>
+        </section>
+
+        <!-- SIMULATOR CONTROLS & CHARTS -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-5 bg-white rounded-3xl p-6 shadow-sm border border-slate-100 space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-emerald-600"></i> แผงจำลองรายได้เรียลไทม์
+                    </h2>
+                    <button onclick="applyScenario('mid')" class="text-xs text-emerald-600 hover:underline font-medium">รีเซ็ต</button>
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-xs sm:text-sm mb-1">
+                        <label class="text-slate-700 font-medium">จำนวนรถเข้าชาร์จ / วัน</label>
+                        <span class="font-bold text-emerald-700"><span id="val-cars">20</span> คัน</span>
+                    </div>
+                    <input type="range" id="sl-cars" min="5" max="40" step="1" value="20" class="w-full" oninput="updateSimulator()">
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-xs sm:text-sm mb-1">
+                        <label class="text-slate-700 font-medium">หน่วยไฟเฉลี่ย / คัน</label>
+                        <span class="font-bold text-teal-700"><span id="val-kwh">25</span> kWh</span>
+                    </div>
+                    <input type="range" id="sl-kwh" min="15" max="50" step="1" value="25" class="w-full" oninput="updateSimulator()">
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <label class="text-slate-700 font-medium">ราคาขายไฟ</label>
+                            <span class="font-bold text-emerald-600">฿<span id="val-price">8.00</span></span>
+                        </div>
+                        <input type="range" id="sl-price" min="5.5" max="9.0" step="0.1" value="8.0" class="w-full" oninput="updateSimulator()">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <label class="text-slate-700 font-medium">ต้นทุนค่าไฟ</label>
+                            <span class="font-bold text-slate-600">฿<span id="val-cost">4.50</span></span>
+                        </div>
+                        <input type="range" id="sl-cost" min="3.5" max="5.0" step="0.1" value="4.5" class="w-full" oninput="updateSimulator()">
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-xs sm:text-sm mb-1">
+                        <label class="text-slate-700 font-medium">ยอดขายธุรกิจเสริมฐาน / วัน</label>
+                        <span class="font-bold text-amber-600">฿<span id="val-cafe">6,000</span></span>
+                    </div>
+                    <input type="range" id="sl-cafe" min="2000" max="20000" step="500" value="6000" class="w-full" oninput="updateSimulator()">
+                    <p class="text-[11px] text-slate-400 mt-1">*บวกเพิ่มอัตโนมัติตามธุรกิจเสริมที่เลือกจับคู่ด้านบน</p>
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-xs sm:text-sm mb-1">
+                        <label class="text-slate-700 font-medium">ค่าใช้จ่ายประจำ / เดือน (OPEX)</label>
+                        <span class="font-bold text-rose-600">฿<span id="val-opex">94,000</span></span>
+                    </div>
+                    <input type="range" id="sl-opex" min="60000" max="158000" step="1000" value="94000" class="w-full" oninput="updateSimulator()">
+                </div>
+            </div>
+
+            <div class="lg:col-span-7 flex flex-col">
+                <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 flex flex-col flex-1">
+                    <h3 class="text-base font-bold text-slate-900 mb-1">เปรียบเทียบรายได้ EV vs ธุรกิจเสริม</h3>
+                    <p class="text-xs text-slate-500 mb-4">สมมติฐานตามเอกสาร: กรณีต่ำ (150K) • กลาง (300K) • สูง (480K) บาท/เดือน</p>
+                    <div class="relative flex-1 min-h-[280px]">
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- BREAK-EVEN CUMULATIVE PROFIT CHART -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-100">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div>
+                    <span class="inline-block px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold tracking-wider uppercase mb-1.5">BREAK-EVEN ANALYSIS</span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900 font-heading">กราฟกำไรสะสมรายปี (จุดคุ้มทุน 5 ปี)</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">คำนวณสดจากแผงจำลองรายได้เรียลไทม์ เปรียบเทียบกับงบลงทุนเริ่มต้นที่คุณเลือก</p>
+                </div>
+                <div class="px-4 py-2 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-semibold flex items-center gap-2">
+                    <i class="fa-solid fa-flag-checkered text-emerald-400"></i>
+                    จุดคุ้มทุนประมาณ: <span id="be-badge-text" class="text-emerald-300 font-bold">~3.6 ปี</span>
+                </div>
+            </div>
+            <div class="relative h-72 sm:h-80 w-full">
+                <canvas id="breakevenChart"></canvas>
+            </div>
+        </section>
+
+        <!-- INVESTMENT BREAKDOWN: AC/DC 1 ตู้ มี 2 หัว -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-100">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <div>
+                    <span class="inline-block px-2.5 py-1 rounded-full bg-sky-100 text-sky-700 text-[11px] font-bold tracking-wider uppercase mb-1.5">INVESTMENT BREAKDOWN</span>
+                    <h2 class="text-xl sm:text-2xl font-bold text-slate-900 font-heading">โครงสร้างงบลงทุนเริ่มต้น (AC/DC 1 ตู้ มี 2 หัว)</h2>
+                </div>
+                <div class="inline-flex p-1 rounded-full bg-slate-100 border border-slate-200">
+                    <button onclick="setCapexTier('min')" id="capex-btn-min" class="px-3.5 py-1.5 rounded-full text-xs font-bold transition text-slate-600 hover:text-slate-900">ขั้นต่ำ (1.13 ลบ.)</button>
+                    <button onclick="setCapexTier('mid')" id="capex-btn-mid" class="px-3.5 py-1.5 rounded-full text-xs font-bold transition bg-white text-sky-600 shadow-sm">งบกลาง (1.91 ลบ.)</button>
+                    <button onclick="setCapexTier('max')" id="capex-btn-max" class="px-3.5 py-1.5 rounded-full text-xs font-bold transition text-slate-600 hover:text-slate-900">จัดเต็ม (2.69 ลบ.)</button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <div class="lg:col-span-5 relative h-64 sm:h-72 flex items-center justify-center">
+                    <canvas id="capexBreakdownChart"></canvas>
+                </div>
+                <div class="lg:col-span-7 overflow-x-auto">
+                    <table class="w-full text-xs sm:text-sm text-left">
+                        <thead class="text-slate-500 border-b border-slate-200">
+                            <tr>
+                                <th class="py-2.5 font-semibold">รายการลงทุน / ค่าใช้จ่าย</th>
+                                <th class="py-2.5 text-right font-semibold">ช่วงงบประมาณ (บาท)</th>
+                                <th class="py-2.5 text-right font-bold text-sky-600">ที่เลือกดู</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <tr>
+                                <td class="py-3 flex items-center gap-2.5 font-medium text-slate-800"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span> 1. เครื่องชาร์จ AC/DC (7.2–120 kW, 2 หัว)</td>
+                                <td class="py-3 text-right text-slate-500">79K – 800K</td>
+                                <td id="cb-val-0" class="py-3 text-right font-bold text-slate-900">440,000 ฿</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 flex items-center gap-2.5 font-medium text-slate-800"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> 2. หม้อแปลงไฟฟ้า &amp; ขยายเขต (PEA)</td>
+                                <td class="py-3 text-right text-slate-500">300K – 550K</td>
+                                <td id="cb-val-1" class="py-3 text-right font-bold text-slate-900">425,000 ฿</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 flex items-center gap-2.5 font-medium text-slate-800"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> 3. งานโยธา หลังคา ป้ายไฟ CCTV</td>
+                                <td class="py-3 text-right text-slate-500">250K – 500K</td>
+                                <td id="cb-val-2" class="py-3 text-right font-bold text-slate-900">375,000 ฿</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 flex items-center gap-2.5 font-medium text-slate-800"><span class="w-2.5 h-2.5 rounded-full bg-slate-700"></span> 4. ออกแบบ &amp; เอกสาร (SLD &amp; กกพ.)</td>
+                                <td class="py-3 text-right text-slate-500">500K</td>
+                                <td id="cb-val-3" class="py-3 text-right font-bold text-slate-900">500,000 ฿</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 flex items-center gap-2.5 font-medium text-slate-800"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> 5. ค่าเช่าพื้นที่ (เดือนแรก)</td>
+                                <td class="py-3 text-right text-slate-500">0 – 45K</td>
+                                <td id="cb-val-4" class="py-3 text-right font-bold text-slate-900">22,500 ฿</td>
+                            </tr>
+                            <tr>
+                                <td class="py-3 flex items-center gap-2.5 font-medium text-slate-800"><span class="w-2.5 h-2.5 rounded-full bg-teal-500"></span> 6. ห้องรับรองลูกค้า &amp; ห้องน้ำ</td>
+                                <td class="py-3 text-right text-slate-500">0 – 299K</td>
+                                <td id="cb-val-5" class="py-3 text-right font-bold text-slate-900">149,500 ฿</td>
+                            </tr>
+                        </tbody>
+                        <tfoot class="bg-sky-50/80 font-bold text-slate-900">
+                            <tr>
+                                <td class="py-3 px-2 rounded-l-xl">รวมงบลงทุนเริ่มต้น</td>
+                                <td class="py-3 text-right text-slate-700">1,129K – 2,694K</td>
+                                <td id="cb-total" class="py-3 px-2 text-right text-sky-700 rounded-r-xl">1,912,000 ฿</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- RESERVE FUND & MONTHLY CASH FLOW PROJECTION -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- เงินสำรองที่ควรมี -->
+            <div class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-100 flex flex-col justify-between">
+                <div>
+                    <span class="inline-block px-2.5 py-1 rounded-full bg-amber-100 text-amber-700 text-[11px] font-bold tracking-wider uppercase mb-1.5">RESERVE FUND</span>
+                    <h2 class="text-lg sm:text-xl font-bold text-slate-900 font-heading mb-1">เงินสำรองที่ควรมี</h2>
+                    <p class="text-xs text-slate-500 mb-4">คำนวณจากฐานค่าใช้จ่ายประจำ (OPEX) <strong>94,000 บาท/เดือน</strong></p>
+
+                    <div class="space-y-3">
+                        <div class="rounded-2xl bg-amber-50/80 border border-amber-200 px-4 py-3.5 flex items-center justify-between">
+                            <div>
+                                <div class="text-sm font-bold text-amber-900">สำรอง 3 เดือน</div>
+                                <div class="text-[11px] text-amber-700/80">ระยะเริ่มต้นขั้นต่ำ</div>
+                            </div>
+                            <div class="text-lg sm:text-xl font-bold text-amber-700 font-heading">฿282,000</div>
+                        </div>
+
+                        <div class="rounded-2xl bg-emerald-50/85 border-2 border-emerald-300 px-4 py-3.5 flex items-center justify-between shadow-sm">
+                            <div>
+                                <div class="text-sm font-bold text-emerald-900 flex items-center gap-1.5">
+                                    สำรอง 6 เดือน <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px]">แนะนำ</span>
+                                </div>
+                                <div class="text-[11px] text-emerald-700/80">ช่วงสร้างฐานลูกค้า</div>
+                            </div>
+                            <div class="text-lg sm:text-xl font-bold text-emerald-700 font-heading">฿564,000</div>
+                        </div>
+
+                        <div class="rounded-2xl bg-sky-50/80 border border-sky-200 px-4 py-3.5 flex items-center justify-between">
+                            <div>
+                                <div class="text-sm font-bold text-sky-900">สำรอง 9 เดือน</div>
+                                <div class="text-[11px] text-sky-700/80">อุ่นใจสูงสุด</div>
+                            </div>
+                            <div class="text-lg sm:text-xl font-bold text-sky-700 font-heading">฿846,000</div>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-4 leading-relaxed">
+                    *OPEX รวมค่าเช่าที่ดิน, เงินเดือนพนักงาน, ค่าน้ำ-ไฟส่วนกลาง, บำรุงรักษา, บัญชี, การตลาด, ประกันภัย และค่างวดสินเชื่อ 1.5 ล้านบาท (รวม 60K–158K บ./ด.)
+                </p>
+            </div>
+
+            <!-- ประมาณการเงินเหลือหลังหักค่าใช้จ่ายประจำและค่างวด -->
+            <div class="lg:col-span-7 bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-100 flex flex-col justify-between">
+                <div>
+                    <span class="inline-block px-2.5 py-1 rounded-full bg-teal-100 text-teal-700 text-[11px] font-bold tracking-wider uppercase mb-1.5">CASH FLOW PROJECTION</span>
+                    <h2 class="text-lg sm:text-xl font-bold text-slate-900 font-heading mb-1">ประมาณการเงินเหลือหลังหักค่าใช้จ่ายประจำและค่างวด</h2>
+                    <p class="text-xs text-slate-500 mb-4">นำเงินเหลือหลังหักต้นทุนขายไปหัก OPEX ที่ประมาณไว้ <strong>60,000 – 158,000 บาท/เดือน</strong></p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                        <!-- กรณีต่ำ -->
+                        <div class="rounded-2xl bg-rose-50/70 border border-rose-200 p-4 flex flex-col justify-between space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-xs font-bold">กรณีต่ำ</span>
+                                <span class="text-[11px] text-slate-500">10 คัน/วัน</span>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-600">รายได้รวม <strong>150,000</strong> บ./ด.</div>
+                                <div class="text-base sm:text-lg font-bold text-rose-600 font-heading mt-1">-91,250 ถึง +6,750</div>
+                                <div class="text-[11px] text-slate-500">บาท / เดือน</div>
+                            </div>
+                        </div>
+
+                        <!-- กรณีกลาง -->
+                        <div class="rounded-2xl bg-amber-50/80 border-2 border-amber-300 p-4 flex flex-col justify-between space-y-2 shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900 text-xs font-bold">กรณีกลาง</span>
+                                <span class="text-[11px] text-slate-600">20 คัน/วัน</span>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-700">รายได้รวม <strong>300,000</strong> บ./ด.</div>
+                                <div class="text-base sm:text-lg font-bold text-amber-700 font-heading mt-1">-24,500 ถึง +73,500</div>
+                                <div class="text-[11px] text-slate-500">บาท / เดือน</div>
+                            </div>
+                        </div>
+
+                        <!-- กรณีสูง -->
+                        <div class="rounded-2xl bg-emerald-50/85 border border-emerald-200 p-4 flex flex-col justify-between space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">กรณีสูง</span>
+                                <span class="text-[11px] text-slate-500">30 คัน/วัน</span>
+                            </div>
+                            <div>
+                                <div class="text-xs text-slate-600">รายได้รวม <strong>480,000</strong> บ./ด.</div>
+                                <div class="text-base sm:text-lg font-bold text-emerald-700 font-heading mt-1">+55,750 ถึง +153,750</div>
+                                <div class="text-[11px] text-slate-500">บาท / เดือน</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 rounded-2xl bg-slate-50 border border-slate-200 px-4 py-2.5 text-[11px] sm:text-xs text-slate-600 flex items-start gap-2">
+                    <i class="fa-solid fa-circle-info text-teal-600 mt-0.5"></i>
+                    <span>เป็นเงินเหลือโดยประมาณก่อนภาษี ค่าธรรมเนียมรับชำระ ค่าเสื่อมราคา และค่าใช้จ่ายที่ยังไม่ได้ระบุ</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- PROJECT OVERVIEW SUMMARY -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <!-- Capital Structure 3,000,000 Baht Card (Moved to Top/First) -->
+            <div class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-100 flex flex-col justify-between">
+                <div>
+                    <h3 class="text-base sm:text-lg font-bold text-slate-900 font-heading mb-1">โครงสร้างเงินทุน 3,000,000 บาท</h3>
+                    <p class="text-xs text-slate-500 mb-3">สัดส่วนแหล่งเงินทุนโครงการ (ตามเอกสารหน้า 5)</p>
+                </div>
+                <div class="relative flex-1 min-h-[210px]">
+                    <canvas id="capitalChart"></canvas>
+                </div>
+                <div class="mt-3 p-3 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between text-xs">
+                    <span class="font-medium text-amber-800"><i class="fa-solid fa-shield-halved mr-1"></i> เงินสำรองส่วนตัวแยกไว้</span>
+                    <span class="font-bold text-amber-700 text-sm">฿200,000</span>
+                </div>
+            </div>
+
+            <div class="lg:col-span-7 bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-100 flex flex-col justify-between">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div>
+                        <span class="inline-block px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-700 text-[11px] font-bold tracking-wider uppercase mb-1.5">PROJECT OVERVIEW</span>
+                        <h2 class="text-lg sm:text-2xl font-bold text-slate-900 font-heading">สรุปภาพรวมการลงทุนโครงการ</h2>
+                    </div>
+                    <span class="px-4 py-1.5 rounded-full bg-slate-900 text-emerald-400 text-xs sm:text-sm font-bold">
+                        งบลงทุนรวม 3,000,000 บาท
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 flex items-center justify-between">
+                        <span class="text-xs sm:text-sm font-medium text-slate-600">งบลงทุนโครงการ</span>
+                        <span class="text-base sm:text-lg font-bold text-slate-900 font-heading">3,000,000 บาท</span>
+                    </div>
+                    <div class="rounded-2xl bg-emerald-50/70 border border-emerald-200 p-4 flex items-center justify-between">
+                        <span class="text-xs sm:text-sm font-medium text-emerald-800">เงินทุนส่วนตัวที่ใช้</span>
+                        <span class="text-base sm:text-lg font-bold text-emerald-700 font-heading">800,000 บาท</span>
+                    </div>
+                    <div class="rounded-2xl bg-teal-50/70 border border-teal-200 p-4 flex items-center justify-between">
+                        <span class="text-xs sm:text-sm font-medium text-teal-800">สินเชื่อเป้าหมาย</span>
+                        <span class="text-base sm:text-lg font-bold text-teal-700 font-heading">1,500,000 บาท</span>
+                    </div>
+                    <div class="rounded-2xl bg-amber-50/70 border border-amber-200 p-4 flex items-center justify-between">
+                        <span class="text-xs sm:text-sm font-medium text-amber-800">เงินร่วมลงทุนที่ต้องหาเพิ่ม</span>
+                        <span class="text-base sm:text-lg font-bold text-amber-700 font-heading">700,000 บาท</span>
+                    </div>
+                    <div class="rounded-2xl bg-sky-50/70 border border-sky-200 p-4 flex items-center justify-between">
+                        <span class="text-xs sm:text-sm font-medium text-sky-800">เงินสำรองส่วนตัว</span>
+                        <span class="text-base sm:text-lg font-bold text-sky-700 font-heading">200,000 บาท</span>
+                    </div>
+                    <div class="rounded-2xl bg-rose-50/70 border border-rose-200 p-4 flex flex-col justify-center">
+                        <span class="text-xs font-bold text-rose-800 mb-0.5">ค่างวดสินเชื่อ</span>
+                        <span class="text-xs text-rose-700">ต้องคำนวณใหม่ตามดอกเบี้ยและระยะเวลาผ่อนจริง</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MONTHLY OPEX BREAKDOWN TABLE (PAGE 3) -->
+        <section class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-100">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div>
+                    <span class="inline-block px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 text-[11px] font-bold tracking-wider uppercase mb-1.5">MONTHLY OPEX</span>
+                    <h2 class="text-lg sm:text-xl font-bold text-slate-900 font-heading">ค่าใช้จ่ายประจำต่อเดือน (OPEX Breakdown)</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">รายละเอียดสมมติฐานค่าใช้จ่ายประจำเพื่อใช้คำนวณเงินสำรองและกระแสเงินสด (ตามเอกสารหน้า 3)</p>
+                </div>
+                <div class="px-4 py-1.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-bold">
+                    รวม 60,000 – 158,000 บาท/เดือน
+                </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                <table class="w-full text-xs sm:text-sm text-left">
+                    <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                        <tr>
+                            <th class="px-4 py-3 font-bold">รายการค่าใช้จ่าย</th>
+                            <th class="px-4 py-3 text-right font-bold">สมมติฐาน (บาท/เดือน)</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 bg-white">
+                        <tr><td class="px-4 py-2.5 text-slate-700 font-medium">1. ค่าเช่าที่ดิน</td><td class="px-4 py-2.5 text-right font-semibold text-slate-900">0 – 45,000</td></tr>
+                        <tr><td class="px-4 py-2.5 text-slate-700 font-medium">2. เงินเดือนพนักงาน (1–3 คน)</td><td class="px-4 py-2.5 text-right font-semibold text-slate-900">14,000 – 42,000</td></tr>
+                        <tr><td class="px-4 py-2.5 text-slate-700 font-medium">3. ประกันสังคมและสวัสดิการ</td><td class="px-4 py-2.5 text-right font-semibold text-slate-900">3,000 – 5,000</td></tr>
+                        <tr><td class="px-4 py-2.5 text-slate-700 font-medium">4. ค่าไฟฟ้าคาเฟ่และพื้นที่ส่วนกลาง</td><td class="px-4 py-2.5 text-right font-semibold text-slate-900">8,000 – 15,000</td></tr>
+                        <tr><td class="px-4 py-2.5 text-slate-700 font-medium">5. ค่าน้ำประปา</td><td class="px-4 py-2.5 text-right font-semibold text-slate-900">1,000 – 3,000</td></tr>
+                        <tr><td class="px-4 py-2.5 text-slate-700 font-medium">6. อินเทอร์เน็ตและระบบ CCTV</td><td class="px-4 py-2.5 text-right font-semibold text-slate-900">1,000 – 3,000</td></tr>
+                        <tr><td class="px-4 py-2.5 text-slate-700 font-medium">7. ค่าทำความสะอาดและวัสดุสิ้นเปลือง</td><td class="px-4 py-2.5 text-right font-semibold text-slate-900">3,000 – 5,000</td></tr>
+                        <tr><td class="px-4 py-2.5 text-slate-700 font-medium">8. ค่าบำรุงรักษาอาคารและพื้นที่</td><td class="px-4 py-2.5 text-right font-semibold text-slate-900">3,000 – 5,000</td></tr>
+                        <tr><td class="px-4 py-2.5 text-slate-700 font-medium">9. ค่าบัญชีและเอกสารบริษัท</td><td class="px-4 py-2.5 text-right font-semibold text-slate-900">3,000 – 5,000</td></tr>
+                        <tr><td class="px-4 py-2.5 text-slate-700 font-medium">10. การตลาดและประชาสัมพันธ์</td><td class="px-4 py-2.5 text-right font-semibold text-slate-900">3,000 – 5,000</td></tr>
+                        <tr><td class="px-4 py-2.5 text-slate-700 font-medium">11. ประกันภัยและค่าใช้จ่ายเบ็ดเตล็ด</td><td class="px-4 py-2.5 text-right font-semibold text-slate-900">2,000 – 4,000</td></tr>
+                        <tr class="bg-amber-50/50"><td class="px-4 py-2.5 text-amber-900 font-semibold">12. ค่างวดสินเชื่อ 1.5 ล้านบาท</td><td class="px-4 py-2.5 text-right font-bold text-amber-700">19,000 – 21,000</td></tr>
+                    </tbody>
+                    <tfoot class="bg-rose-50/80 border-t border-rose-200 font-bold text-slate-900">
+                        <tr>
+                            <td class="px-4 py-3">รวมค่าใช้จ่ายประจำต่อเดือน (ฐานจำลอง 94,000 บาท)</td>
+                            <td class="px-4 py-3 text-right text-rose-700">60,000 – 158,000 บาท</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
+        <!-- CAPITAL STRATEGY: 4 FUNDING CHANNELS (ALWAYS VISIBLE BELOW) -->
+        <section id="funding-section" class="space-y-4">
+            <div>
+                <div class="text-xs font-bold tracking-wider text-teal-600 uppercase mb-1">CAPITAL STRATEGY</div>
+                <h2 class="text-xl sm:text-2xl font-bold text-slate-900 font-heading">4 ช่องทางระดมทุนเพิ่ม (เมื่อมีเงินตั้งต้น 1 ล้านบาท แต่ต้องลงทุน 3 ล้านบาท)</h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">เลือกดูรายละเอียด เงื่อนไข ดอกเบี้ย และข้อควรระวังของแต่ละช่องทางจากเอกสารแผนธุรกิจ</p>
+            </div>
+
+            <!-- Horizontal 4 Pill Buttons -->
+            <div class="flex flex-wrap gap-2">
+                <button onclick="switchFundingTab('f-3fs')" id="fbtn-f-3fs" class="f-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-teal-600 bg-teal-500 text-white shadow-md shadow-teal-200/80 ring-2 ring-teal-300/60 transition">
+                    1. 3Fs (Friends, Family, Fools)
+                </button>
+                <button onclick="switchFundingTab('f-ginka')" id="fbtn-f-ginka" class="f-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 bg-white text-slate-700 hover:border-teal-400 transition">
+                    2. Co-Investment กับ GINKA EV
+                </button>
+                <button onclick="switchFundingTab('f-kbank')" id="fbtn-f-kbank" class="f-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 bg-white text-slate-700 hover:border-teal-400 transition">
+                    3. สินเชื่อ KBank EV Charger
+                </button>
+                <button onclick="switchFundingTab('f-kmax')" id="fbtn-f-kmax" class="f-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 bg-white text-slate-700 hover:border-teal-400 transition">
+                    4. สินเชื่อ K-Max (ค้ำประกัน 150%)
+                </button>
+            </div>
+
+            <!-- Content Card Wrapper -->
+            <div class="rounded-3xl border border-slate-200 bg-white shadow-sm p-4 sm:p-6">
+                <!-- 1. 3Fs (Default Active) -->
+                <div id="f-3fs" class="f-panel space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="rounded-2xl bg-amber-50/75 border border-amber-200 p-4 sm:p-5">
+                            <h4 class="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2 mb-1.5">
+                                <span class="text-lg">👨‍👩‍👧</span> Family (ครอบครัว)
+                            </h4>
+                            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">พ่อแม่ ญาติพี่น้องที่สนับสนุนด้วยความไว้ใจและอยากเห็นธุรกิจสำเร็จ</p>
+                        </div>
+                        <div class="rounded-2xl bg-sky-50/75 border border-sky-200 p-4 sm:p-5">
+                            <h4 class="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2 mb-1.5">
+                                <span class="text-lg">🤝</span> Friends (เพื่อน)
+                            </h4>
+                            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">เพื่อนสนิทหรือคนรู้จักที่เชื่อมั่นในศักยภาพและความตั้งใจของคุณ</p>
+                        </div>
+                        <div class="rounded-2xl bg-emerald-50/75 border border-emerald-200 p-4 sm:p-5">
+                            <h4 class="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2 mb-1.5">
+                                <span class="text-lg">🚀</span> Fools (คนกล้าเสี่ยง)
+                            </h4>
+                            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">ผู้กล้าลงทุนในไอเดียระยะตั้งไข่ แม้ยังไม่มีหลักประกันหรือตัวเลขยืนยันความสำเร็จ</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="rounded-2xl bg-emerald-50/60 border border-emerald-200 p-4 sm:p-5">
+                            <h4 class="font-bold text-emerald-800 text-sm flex items-center gap-2 mb-1.5">
+                                <i class="fa-solid fa-circle-check text-emerald-600"></i> จุดเด่น
+                            </h4>
+                            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                                ขอเงินทุนได้ง่ายและไวกว่าการกู้ธนาคาร เงื่อนไขยืดหยุ่นกว่านักลงทุนมืออาชีพ (VC / Angel Investor)
+                            </p>
+                        </div>
+                        <div class="rounded-2xl bg-rose-50/70 border border-rose-200 p-4 sm:p-5">
+                            <h4 class="font-bold text-rose-800 text-sm flex items-center gap-2 mb-1.5">
+                                <i class="fa-solid fa-triangle-exclamation text-rose-600"></i> ข้อควรระวัง
+                            </h4>
+                            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                                มีความเสี่ยงด้านความสัมพันธ์ หากธุรกิจขาดทุนหรือคืนเงินช้าอาจเสียเพื่อนหรือเกิดปัญหาในครอบครัว <strong>(ควรทำสัญญาเป็นลายลักษณ์อักษรให้ชัดเจน)</strong>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Co-Investment กับ GINKA EV -->
+                <div id="f-ginka" class="f-panel hidden space-y-5">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="rounded-2xl bg-sky-50/75 border border-sky-200 p-5">
+                            <h4 class="font-bold text-sky-900 text-sm sm:text-base flex items-center gap-2 mb-3">
+                                <i class="fa-solid fa-building-shield text-sky-600"></i> GINKA EV ลงทุนให้
+                            </h4>
+                            <ul class="space-y-1.5 text-xs sm:text-sm text-slate-700">
+                                <li>• เครื่องชาร์จ <strong>DC 120 kW</strong> (ให้บริการ 2 ช่องจอด)</li>
+                                <li>• ระบบปฏิบัติการ และระบบจัดการสถานีตามสัญญา</li>
+                                <li>• ทีมผู้เชี่ยวชาญสนับสนุน &amp; Call Center 24 ชม.</li>
+                            </ul>
+                        </div>
+                        <div class="rounded-2xl bg-emerald-50/75 border border-emerald-200 p-5">
+                            <h4 class="font-bold text-emerald-900 text-sm sm:text-base flex items-center gap-2 mb-3">
+                                <i class="fa-solid fa-user-check text-emerald-600"></i> เจ้าของพื้นที่ลงทุน
+                            </h4>
+                            <ul class="space-y-1.5 text-xs sm:text-sm text-slate-700">
+                                <li>• เริ่มต้น <strong>550,000 บาท</strong></li>
+                                <li>• พื้นที่จอดรถ 2 ช่องจอด พร้อมตกแต่งสถานที่</li>
+                                <li>• ระบบไฟตามเงื่อนไข ห้องน้ำ พื้นที่รับรอง และการตลาด</li>
+                            </ul>
+                            <div class="mt-3 pt-2.5 border-t border-emerald-200/70 text-xs sm:text-sm font-bold text-emerald-700 flex items-center gap-1.5">
+                                <i class="fa-solid fa-stopwatch"></i> ตัวอย่างประมาณการคืนทุน: 1 ปี 2 เดือน (เฉลี่ย 20 คัน/วัน)
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl bg-slate-50/70 border border-slate-200 p-5">
+                        <h4 class="font-bold text-slate-800 text-xs sm:text-sm flex items-center gap-2 mb-3.5">
+                            <i class="fa-solid fa-tags text-amber-500"></i> ราคาโปรโมชันเครื่องชาร์จ AC &amp; DC (อ้างอิงเอกสาร)
+                        </h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div class="rounded-xl border border-slate-200 bg-white p-4 text-center">
+                                <div class="text-xs font-bold text-sky-600">AC 7.2 kW</div>
+                                <div class="text-lg font-bold text-slate-900 font-heading mt-0.5">79,000 ฿</div>
+                                <div class="text-[11px] text-slate-400 line-through">ปกติ 89,000 ฿</div>
+                            </div>
+                            <div class="rounded-xl border border-slate-200 bg-white p-4 text-center">
+                                <div class="text-xs font-bold text-emerald-600">AC 22 kW</div>
+                                <div class="text-lg font-bold text-slate-900 font-heading mt-0.5">99,000 ฿</div>
+                                <div class="text-[11px] text-slate-400 line-through">ปกติ 109,000 ฿</div>
+                            </div>
+                            <div class="rounded-xl border border-slate-200 bg-white p-4 text-center">
+                                <div class="text-xs font-bold text-indigo-600">DC 40 kW</div>
+                                <div class="text-lg font-bold text-slate-900 font-heading mt-0.5">399,000 ฿</div>
+                                <div class="text-[11px] text-slate-400 line-through">ปกติ 429,000 ฿</div>
+                            </div>
+                            <div class="rounded-xl border border-slate-200 bg-white p-4 text-center sm:col-span-1">
+                                <div class="text-xs font-bold text-teal-600">DC 120 kW</div>
+                                <div class="text-lg font-bold text-slate-900 font-heading mt-0.5">ร่วมลงทุน</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="rounded-2xl bg-white border border-slate-200 p-5">
+                            <h4 class="font-bold text-slate-900 text-xs sm:text-sm mb-2.5">จุดเด่นของ GINKA EV</h4>
+                            <ul class="space-y-1.5 text-xs sm:text-sm text-slate-600">
+                                <li>• <strong>ไม่ต้องโหลดแอปฯ:</strong> ใช้งานผ่านหน้าจอสัมผัสได้เลย</li>
+                                <li>• รองรับทั้ง <strong>AC (Type 2)</strong> และ <strong>DC (CCS 2)</strong></li>
+                                <li>• ชำระเงินสะดวก: สแกน <strong>QR / วอลเล็ท / RFID / บัตรเครดิต</strong></li>
+                                <li>• มีระบบดึงเก็บสายชาร์จอัตโนมัติ ลดความเกะกะ</li>
+                            </ul>
+                        </div>
+                        <div class="rounded-2xl bg-white border border-slate-200 p-5">
+                            <h4 class="font-bold text-slate-900 text-xs sm:text-sm mb-2.5">ค่าธรรมเนียม &amp; การประกันรายได้</h4>
+                            <ul class="space-y-1.5 text-xs sm:text-sm text-slate-600">
+                                <li>• เจ้าของพื้นที่กำหนดอัตราค่าชาร์จเองได้</li>
+                                <li>• ค่าบริการระบบรับชำระ GINKA: <strong>2 บาท/ยูนิต</strong></li>
+                                <li>• ค่าสื่อสาร: <strong>ยกเว้น 2 ปีแรก</strong> (ปีถัดไป 1,200 บ./ปี)</li>
+                                <li>• ประกันรายได้หลังติดตั้ง 1 เดือนกรณีส่วนแบ่งไม่ถึงเกณฑ์:<br>
+                                    <span class="font-bold text-sky-600">ระบบไฟ ≤50K: 3,400 บ./ด. | ≤100K: 4,800 บ./ด.</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+                        <span class="font-medium text-slate-200">สนใจร่วมทุน GINKA Charge Point:</span>
+                        <div class="flex flex-wrap items-center gap-4 font-semibold">
+                            <span class="flex items-center gap-1.5 text-emerald-400"><i class="fa-solid fa-phone"></i> โทร 02-812-3555</span>
+                            <span class="flex items-center gap-1.5 text-emerald-400"><i class="fa-brands fa-line text-base"></i> LINE @ginka</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. สินเชื่อ KBank EV Charger -->
+                <div id="f-kbank" class="f-panel hidden space-y-4">
+                    <div class="rounded-2xl bg-emerald-50/85 border border-emerald-200 px-5 py-3.5 text-xs sm:text-sm text-emerald-900">
+                        <strong>รูปแบบสินเชื่อ:</strong> เงินกู้ระยะยาว หรือลีสซิ่ง/เช่าซื้อเครื่องจักร (KF&amp;E) ภายใต้โครงการ <strong>GoGreen Together &amp; K SME SIERRA</strong>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="rounded-2xl bg-white border border-emerald-200 p-5">
+                            <div class="text-xs font-bold text-emerald-700 mb-1.5">วงเงินกู้สูงสุด</div>
+                            <div class="text-2xl sm:text-3xl font-bold text-emerald-700 font-heading">100%</div>
+                            <div class="text-xs text-slate-500 mt-1">ของมูลค่าลงทุน (ขั้นต่ำไม่ต่ำกว่า 0.3 ล้านบาท)</div>
+                        </div>
+                        <div class="rounded-2xl bg-white border border-emerald-200 p-5">
+                            <div class="text-xs font-bold text-emerald-700 mb-1.5">ระยะเวลาผ่อนชำระ</div>
+                            <div class="text-2xl sm:text-3xl font-bold text-emerald-700 font-heading">สูงสุด 7 ปี</div>
+                            <div class="text-xs text-slate-500 mt-1">เงินกู้ระยะยาว หรือลีสซิ่งเครื่องจักร</div>
+                        </div>
+                        <div class="rounded-2xl bg-white border border-emerald-200 p-5">
+                            <div class="text-xs font-bold text-emerald-700 mb-1.5">อัตราดอกเบี้ยพิเศษ (ถึง 31 ธ.ค. 2569)</div>
+                            <div class="text-sm sm:text-base font-bold text-emerald-800 space-y-1 mt-1">
+                                <div>≤ 5 ปี: <span class="text-emerald-600">MLR - 1.0000%/ปี</span></div>
+                                <div>≤ 7 ปี: <span class="text-emerald-600">MLR - 0.8000%/ปี</span></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="rounded-2xl bg-slate-50 border border-slate-200 px-5 py-3.5 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        <strong>ค่าธรรมเนียมและหลักประกัน:</strong> ค่าธรรมเนียมจัดการให้กู้สูงสุด <strong>3.00%</strong> ของวงเงินอนุมัติ (เอกสาร SME เดิมระบุไม่เกิน 2.500%) และอาจต้องจดทะเบียนหลักประกันทางธุรกิจ/โอนกรรมสิทธิ์เครื่องจักรให้ KF&amp;E พร้อมบุคคลหรือนิติบุคคลค้ำประกัน
+                    </div>
+                </div>
+
+                <!-- 4. สินเชื่อ K-Max -->
+                <div id="f-kmax" class="f-panel hidden space-y-4">
+                    <div class="rounded-2xl bg-sky-50/80 border border-sky-200 p-5 flex flex-wrap items-center justify-between gap-4">
+                        <div class="space-y-1.5">
+                            <h4 class="font-bold text-sky-900 text-sm sm:text-base">สินเชื่อเกินหลักทรัพย์ค้ำประกันกสิกรไทย (K-Max)</h4>
+                            <ul class="text-xs sm:text-sm text-slate-700 space-y-1">
+                                <li>• <strong>หลักประกัน:</strong> บ้านพักอาศัย ที่ดิน หรืออาคารพาณิชย์/สถานประกอบธุรกิจ</li>
+                                <li>• <strong>ประเภทวงเงิน:</strong> เงินกู้ระยะยาว (Loan), ตั๋วสัญญาใช้เงิน (PN), เงินกู้เบิกเงินเกินบัญชี (OD)</li>
+                                <li>• <strong>วงเงิน:</strong> ขั้นต่ำ <strong>1 ล้านบาท</strong> – สูงสุด <strong>50 ล้านบาท</strong> · ผ่อนชำระสูงสุดไม่เกิน <strong>7 ปี</strong> (ขอสินเชื่อเพิ่มเติมได้หากจำนองกับธนาคารอื่นอยู่)</li>
+                            </ul>
+                        </div>
+                        <div class="px-5 py-2.5 rounded-full bg-sky-600 text-white font-bold text-xs sm:text-sm shadow-sm whitespace-nowrap">
+                            สูงสุด 150% ของหลักประกัน
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                        <table class="w-full text-xs sm:text-sm text-left">
+                            <thead class="bg-slate-50 text-slate-700">
+                                <tr>
+                                    <th class="px-5 py-3 font-bold">หัวข้อเปรียบเทียบ</th>
+                                    <th class="px-5 py-3 font-bold text-emerald-700">สินเชื่อแบบมีหลักประกัน</th>
+                                    <th class="px-5 py-3 font-bold text-amber-700">สินเชื่อแบบไม่มีหลักประกัน</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 bg-white">
+                                <tr>
+                                    <td class="px-5 py-3 text-slate-600 font-medium">อัตราดอกเบี้ย</td>
+                                    <td class="px-5 py-3 font-bold text-emerald-700">7% – 14.50% / ปี</td>
+                                    <td class="px-5 py-3 font-bold text-amber-700">17% – 25% / ปี</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-5 py-3 text-slate-600 font-medium">ระยะเวลาผ่อนสูงสุด</td>
+                                    <td class="px-5 py-3 font-bold text-slate-900">สูงสุด 30 ปี</td>
+                                    <td class="px-5 py-3 font-bold text-slate-900">สูงสุด 5 ปี</td>
+                                </tr>
+                                <tr>
+                                    <td class="px-5 py-3 text-slate-600 font-medium">วงเงินสูงสุด</td>
+                                    <td class="px-5 py-3 font-bold text-slate-900">สูงสุด 20 ล้านบาท</td>
+                                    <td class="px-5 py-3 font-bold text-slate-900">สูงสุด 1.5 ล้านบาท</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FUTURE ROADMAP: PHASE 1 VS PHASE 2 -->
+        <section class="space-y-4">
+            <div>
+                <span class="inline-block px-2.5 py-1 rounded-full bg-sky-100 text-sky-700 text-[11px] font-bold tracking-wider uppercase mb-1.5">FUTURE ROADMAP</span>
+                <h2 class="text-xl sm:text-2xl font-bold text-slate-900 font-heading">แผนพัฒนาโครงการในอนาคต (เฟส 1 vs เฟส 2)</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <!-- Phase 1 Card -->
+                <div class="rounded-3xl bg-white border-2 border-sky-400/80 p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-3 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-bold">เฟส 1 : ระยะเริ่มต้น</span>
+                            <span class="text-xs font-semibold text-slate-500">ลงทุน 1.13M – 2.69M ฿</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-900 font-heading">สร้างฐานลูกค้า &amp; คืนทุนเร็ว</h3>
+                        <ul class="space-y-2 text-xs sm:text-sm text-slate-700">
+                            <li class="flex items-start gap-2"><span class="text-sky-500 mt-0.5">⚡</span><span>ติดตั้งสถานีชาร์จ <strong>DC 120 kW (1 ตู้ มี 2 หัว)</strong> เป็นหัวใจหลัก</span></li>
+                            <li class="flex items-start gap-2"><span class="text-emerald-500 mt-0.5">🛋️</span><span><strong>ห้องรับรองลูกค้า (Lounge)</strong> และห้องน้ำสะอาดบริการ 24 ชม.</span></li>
+                            <li class="flex items-start gap-2"><span class="text-sky-500 mt-0.5">📑</span><span>เปิดให้ผู้ประกอบการรายอื่น<strong>เช่าพื้นที่ช่วง</strong> เพื่อเก็บค่าเช่าแน่นอนโดยไม่ต้องแบกต้นทุนบริหารเอง</span></li>
+                        </ul>
+                    </div>
+                    <div class="rounded-xl bg-sky-50/80 border border-sky-100 px-4 py-2.5 text-xs text-slate-700">
+                        <i class="fa-regular fa-clock text-sky-600 mr-1"></i>
+                        <strong>ระยะเวลาคืนทุน:</strong> 3–4.5 ปี (สถานีชาร์จอย่างเดียว) หรือ <strong>2.5–3 ปี</strong> เมื่อมีธุรกิจเสริมช่วยดึงลูกค้า
+                    </div>
+                </div>
+
+                <!-- Phase 2 Card -->
+                <div class="rounded-3xl bg-white border-2 border-emerald-400/80 p-5 sm:p-6 shadow-sm flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">เฟส 2 : ระยะขยาย</span>
+                            <span class="text-xs font-semibold text-slate-500">เมื่อมีฐานรถสม่ำเสมอ</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-900 font-heading">ต่อยอดเป็น Lifestyle EV Hub เต็มรูปแบบ</h3>
+                        <ul class="space-y-2 text-xs sm:text-sm text-slate-700">
+                            <li class="flex items-start gap-2"><span class="text-emerald-500 mt-0.5">🔋</span><span><strong>เพิ่มตู้ชาร์จขยายช่องจอด</strong> รองรับปริมาณรถ EV ที่เพิ่มขึ้น</span></li>
+                            <li class="flex items-start gap-2"><span class="text-rose-500 mt-0.5">🍜</span><span>เปิด<strong>ร้านชาบู / หมาล่า, สปาหรือเสริมสวย</strong>, inet & E-Sports</span></li>
+                            <li class="flex items-start gap-2"><span class="text-amber-500 mt-0.5">📦</span><span>เลือกเสริม <strong>ตู้จำหน่ายสินค้าอัตโนมัติ / ตู้ซัก-อบรองเท้า</strong> หรือ inet &amp; E-Sports/สะดวกซักตามงบ</span></li>
+                        </ul>
+                    </div>
+                    <div class="rounded-xl bg-emerald-50/80 border border-emerald-100 px-4 py-2.5 text-xs text-slate-700">
+                        <span class="mr-1">🚀</span>
+                        <strong class="text-emerald-700">จุดเด่น:</strong> เปลี่ยนพื้นที่ว่างให้เป็น Passive Income ควบคู่รายได้ค่าชาร์จไฟตลอด 24 ชม.
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const locations = {
+            thep: {
+                name: 'ถนนเทพกระษัตรี (สนามบิน-เข้าเมือง)',
+                short: 'เทพกระษัตรี',
+                q: 'Thep+Krasattri+Road+Phuket+Thailand',
+                desc: 'เส้นทางหลักรับรถ EV เข้า-ออกสนามบินภูเก็ต ปริมาณรถเช่านักท่องเที่ยวและแท็กซี่ไฟฟ้าหนาแน่นตลอด 24 ชม. มองเห็นชัดเจน ติดถนนใหญ่'
+            },
+            bypass: {
+                name: 'ถนนบายพาส (Bypass Road Phuket)',
+                short: 'บายพาส',
+                q: 'Bypass+Road+Phuket+Thailand',
+                desc: 'เส้นทางเชื่อมห้างสรรพสินค้าและโซนธุรกิจ การจราจรหนาแน่นตลอดวัน เหมาะสำหรับเปิดสถานีคู่กับคาเฟ่และร้านสะดวกซัก'
+            },
+            bangtao: {
+                name: 'ย่านเชิงทะเล-บางเทา',
+                short: 'เชิงทะเล',
+                q: 'Bang+Tao+Beach+Phuket+Thailand',
+                desc: 'โซนวิลล่าและนักท่องเที่ยวกำลังซื้อสูง รถ EV ส่วนตัวและรถเช่าหรูจำนวนมาก เหมาะกับ Lounge พรีเมียม'
+            },
+            kathu: {
+                name: 'กะทู้-ทางขึ้นป่าตอง',
+                short: 'กะทู้',
+                q: 'Kathu+Phuket+Thailand',
+                desc: 'จุดยุทธศาสตร์ก่อนขึ้นเขาป่าตอง ผู้ขับ EV นิยมแวะเติมไฟและพักดื่มกาแฟก่อนเดินทางต่อ'
+            },
+            chalong: {
+                name: 'ฉลอง-ราไวย์',
+                short: 'ฉลอง',
+                q: 'Chalong+Phuket+Thailand',
+                desc: 'ศูนย์รวมรถเช่าและชุมชนชาวต่างชาติโซนใต้ของภูเก็ต ปริมาณรถหมุนเวียนสม่ำเสมอทั้งกลางวันและกลางคืน'
+            }
+        };
+
+        const addonMeta = {
+            lounge:  { label: 'ห้องรับรองลูกค้า', cost: 150000, revPerMonth: 0, gpRate: 0.45, x: 185, emoji: '☕', gain: '+฿120 คาเฟ่' },
+            vending: { label: 'ตู้ Vending',       cost: 60000,  revPerMonth: 18000, gpRate: 0.40, x: 995, emoji: '🥤', gain: '+฿45 Vending' },
+            shoe:    { label: 'ตู้ซัก-อบรองเท้า',   cost: 90000,  revPerMonth: 22000, gpRate: 0.70, x: 1035, emoji: '👟', gain: '+฿80 ซักรองเท้า' },
+            laundry: { label: 'ร้านสะดวกซัก 24 ชม.', cost: 350000, revPerMonth: 65000, gpRate: 0.65, x: 915, emoji: '🧺', gain: '+฿90 ซักอบ' },
+            esport:  { label: 'inet & E-Sports',   cost: 450000, revPerMonth: 85000, gpRate: 0.55, x: 798, emoji: '🎮', gain: '+฿150 E-Sport' }
+        };
+
+        function setTextIfExists(id, text) {
+            const el = document.getElementById(id);
+            if (el) el.innerText = text;
+        }
+
+        function setAttrIfExists(id, attr, val) {
+            const el = document.getElementById(id);
+            if (el) el.setAttribute(attr, val);
+        }
+
+        let selectedAddons = new Set(['lounge']);
+        let currentPhase = 1;
+        let isNight = false;
+        let activeCarsCount = 2;
+        let revenueChart, capitalChart, capexBreakdownChart, breakevenChart;
+        let currentCapexTier = 'mid';
+
+        const capexTiers = {
+            min: [79000, 300000, 250000, 500000, 0, 0],
+            mid: [440000, 425000, 375000, 500000, 22500, 149500],
+            max: [800000, 550000, 500000, 500000, 45000, 299000]
+        };
+
+        const fmt = (n) => Math.round(n).toLocaleString('th-TH');
+
+        // ==========================================
+        // LOCATION & GOOGLE MAPS SYNC
+        // ==========================================
+        function changeLocation(key) {
+            const loc = locations[key];
+            if (!loc) return;
+            document.getElementById('loc-select').value = key;
+            document.getElementById('header-loc-name').innerText = loc.name;
+            document.getElementById('pylon-loc-label').textContent = loc.short;
+            document.getElementById('map-loc-title').innerText = loc.name;
+            document.getElementById('map-loc-desc').innerText = loc.desc;
+            document.getElementById('gmap-iframe').src = `https://maps.google.com/maps?q=${loc.q}&t=&z=13&ie=UTF8&iwloc=&output=embed`;
+            document.getElementById('gmap-ext-link').href = `https://maps.google.com/?q=${loc.q}`;
+
+            Object.keys(locations).forEach(k => {
+                const btn = document.getElementById('mapbtn-' + k);
+                if (k === key) {
+                    btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white transition';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-emerald-50 transition';
+                }
+            });
+        }
+
+        // ==========================================
+        // ADD-ON PAIRING & PHASE SWITCHER
+        // ==========================================
+        function toggleAddon(id) {
+            if (selectedAddons.has(id)) {
+                selectedAddons.delete(id);
+            } else {
+                selectedAddons.add(id);
+            }
+            renderSceneAddons();
+            updateSimulator();
+        }
+
+        function setPhase(phase) {
+            currentPhase = phase;
+            const b1 = document.getElementById('btn-phase-1');
+            const b2 = document.getElementById('btn-phase-2');
+            if (phase === 1) {
+                b1.className = 'px-3 py-1 rounded-full text-xs font-bold transition bg-slate-900 text-white shadow-sm';
+                b2.className = 'px-3 py-1 rounded-full text-xs font-bold transition text-slate-600 hover:text-slate-900';
+                document.getElementById('phase-label-inline').innerText = 'เฟส 1';
+                document.getElementById('footer-phase-title').innerText = 'เฟส 1 ที่เปิดใช้งาน:';
+            } else {
+                b2.className = 'px-3 py-1 rounded-full text-xs font-bold transition bg-emerald-600 text-white shadow-sm';
+                b1.className = 'px-3 py-1 rounded-full text-xs font-bold transition text-slate-600 hover:text-slate-900';
+                document.getElementById('phase-label-inline').innerText = 'เฟส 2';
+                document.getElementById('footer-phase-title').innerText = 'เฟส 2 เต็มรูปแบบ:';
+                Object.keys(addonMeta).forEach(k => selectedAddons.add(k));
+            }
+            renderSceneAddons();
+            updateSimulator();
+        }
+
+        function renderSceneAddons() {
+            // Update chip button styles
+            Object.keys(addonMeta).forEach(k => {
+                const chip = document.getElementById('chip-' + k);
+                if (selectedAddons.has(k)) {
+                    chip.className = 'px-3 py-1.5 rounded-full text-xs font-semibold border transition flex items-center gap-1.5 bg-teal-500 text-white border-teal-500 shadow-sm';
+                } else {
+                    chip.className = 'px-3 py-1.5 rounded-full text-xs font-semibold border transition flex items-center gap-1.5 bg-slate-50 text-slate-600 border-slate-200 hover:border-teal-400';
+                }
+            });
+
+            // Lounge
+            const hasLounge = selectedAddons.has('lounge');
+            document.getElementById('lounge-active').setAttribute('opacity', hasLounge ? '1' : '0');
+            document.getElementById('lounge-placeholder').setAttribute('opacity', hasLounge ? '0' : '1');
+
+            // E-Sport
+            const hasEsport = selectedAddons.has('esport');
+            document.getElementById('esport-active').setAttribute('opacity', hasEsport ? '1' : '0');
+            document.getElementById('esport-placeholder').setAttribute('opacity', hasEsport ? '0' : '1');
+
+            // Laundry
+            const hasLaundry = selectedAddons.has('laundry');
+            document.getElementById('laundry-active').setAttribute('opacity', hasLaundry ? '1' : '0');
+            document.getElementById('laundry-placeholder').setAttribute('opacity', hasLaundry ? '0' : '1');
+
+            // Vending & Shoe
+            const hasVending = selectedAddons.has('vending');
+            const hasShoe = selectedAddons.has('shoe');
+            document.getElementById('vending-active').setAttribute('opacity', hasVending ? '1' : '0');
+            document.getElementById('shoe-active').setAttribute('opacity', hasShoe ? '1' : '0');
+            document.getElementById('kiosk-placeholder').setAttribute('opacity', (!hasVending && !hasShoe) ? '1' : '0');
+
+            // Footer text
+            const names = ['สถานีชาร์จ'];
+            selectedAddons.forEach(k => names.push(addonMeta[k].label));
+            document.getElementById('footer-active-list').innerText = names.join(' + ');
+        }
+
+        // ==========================================
+        // DAY / NIGHT & LIVE EV POPUPS
+        // ==========================================
+        function toggleDayNight() {
+            isNight = !isNight;
+            document.getElementById('ev-scene').classList.toggle('night-mode', isNight);
+            document.getElementById('sky-bg').setAttribute('fill', isNight ? 'url(#skyNight)' : 'url(#skyDay)');
+            document.getElementById('celestial-sun').setAttribute('opacity', isNight ? '0' : '1');
+            document.getElementById('celestial-moon').setAttribute('opacity', isNight ? '1' : '0');
+            document.getElementById('night-stars').setAttribute('opacity', isNight ? '1' : '0');
+            document.getElementById('canopy-light-cone').setAttribute('opacity', isNight ? '1' : '0');
+            document.getElementById('hill-back').setAttribute('fill', isNight ? '#064e3b' : '#16a34a');
+            document.getElementById('hill-front').setAttribute('fill', isNight ? '#065f46' : '#22c55e');
+            document.getElementById('daynight-text').innerText = isNight ? 'โหมดกลางคืน' : 'โหมดกลางวัน';
+            document.getElementById('daynight-icon').className = isNight ? 'fa-solid fa-moon text-indigo-500' : 'fa-solid fa-sun text-amber-500';
+        }
+
+        function popRevenueBadge(x, y, text, color = '#fde047') {
+            const svgNS = 'http://www.w3.org/2000/svg';
+            const layer = document.getElementById('popups-layer');
+            const t = document.createElementNS(svgNS, 'text');
+            t.setAttribute('x', x);
+            t.setAttribute('y', y);
+            t.setAttribute('text-anchor', 'middle');
+            t.setAttribute('font-size', '12');
+            t.setAttribute('font-weight', '700');
+            t.setAttribute('fill', color);
+            t.setAttribute('class', 'money-pop');
+            t.textContent = text;
+            layer.appendChild(t);
+            setTimeout(() => t.remove(), 2150);
+        }
+
+        function spawnCar() {
+            activeCarsCount++;
+            document.getElementById('active-cars-badge').innerText = activeCarsCount;
+            const earn = Math.round(parseFloat(document.getElementById('sl-kwh').value) * parseFloat(document.getElementById('sl-price').value));
+            popRevenueBadge(activeCarsCount % 2 === 0 ? 454 : 664, 240, `+฿${earn} EV ⚡`);
+            triggerPassengerVisit(activeCarsCount % 2 === 0 ? 1 : 2);
+        }
+
+        // ==========================================
+        // PASSENGER STEP-OUT & WALKING VISITOR ENGINE
+        // ==========================================
+        const passengerState = {
+            1: { elId: 'passenger-1', emojiId: 'p1-emoji', homeX: 454, x: 454, targetX: 454, phase: 'idle', timer: 0, addonKey: null },
+            2: { elId: 'passenger-2', emojiId: 'p2-emoji', homeX: 664, x: 664, targetX: 664, phase: 'idle', timer: 45, addonKey: null }
+        };
+
+        function pickActiveAddon(preferIndex = 0) {
+            const keys = Array.from(selectedAddons);
+            if (keys.length === 0) return null;
+            return keys[preferIndex % keys.length];
+        }
+
+        function triggerPassengerVisit(pIndex) {
+            const p = passengerState[pIndex];
+            const key = pickActiveAddon(pIndex - 1);
+            if (!key) {
+                p.addonKey = null;
+                p.targetX = p.homeX + (pIndex === 1 ? -18 : 18);
+                p.phase = 'walking_to_biz';
+                document.getElementById(p.emojiId).textContent = '⚡';
+                return;
+            }
+            p.addonKey = key;
+            p.targetX = addonMeta[key].x;
+            p.phase = 'walking_to_biz';
+            document.getElementById(p.emojiId).textContent = addonMeta[key].emoji;
+        }
+
+        function stepPassengers() {
+            [1, 2].forEach((idx) => {
+                const p = passengerState[idx];
+                const el = document.getElementById(p.elId);
+                if (!el) return;
+
+                if (p.phase === 'idle') {
+                    p.timer++;
+                    el.classList.remove('char-walking', 'char-acting');
+                    if (p.timer > 95) {
+                        p.timer = 0;
+                        triggerPassengerVisit(idx);
+                    }
+                } else if (p.phase === 'walking_to_biz') {
+                    el.classList.add('char-walking');
+                    el.classList.remove('char-acting');
+                    const dx = p.targetX - p.x;
+                    if (Math.abs(dx) > 2.2) {
+                        p.x += Math.sign(dx) * 2.1;
+                    } else {
+                        p.x = p.targetX;
+                        p.phase = 'using_biz';
+                        p.timer = 0;
+                        el.classList.remove('char-walking');
+                        el.classList.add('char-acting');
+                        if (p.addonKey && addonMeta[p.addonKey]) {
+                            popRevenueBadge(p.x, 255, addonMeta[p.addonKey].gain, '#34d399');
+                        }
+                    }
+                } else if (p.phase === 'using_biz') {
+                    p.timer++;
+                    if (p.timer > 75) {
+                        p.timer = 0;
+                        p.phase = 'walking_back';
+                        p.targetX = p.homeX;
+                        document.getElementById(p.emojiId).textContent = '🚗';
+                    }
+                } else if (p.phase === 'walking_back') {
+                    el.classList.add('char-walking');
+                    el.classList.remove('char-acting');
+                    const dx = p.targetX - p.x;
+                    if (Math.abs(dx) > 2.2) {
+                        p.x += Math.sign(dx) * 2.1;
+                    } else {
+                        p.x = p.homeX;
+                        p.phase = 'idle';
+                        el.classList.remove('char-walking');
+                        document.getElementById(p.emojiId).textContent = idx === 1 ? '☕' : '🥤';
+                    }
+                }
+
+                el.setAttribute('transform', `translate(${p.x.toFixed(1)}, 318)`);
+            });
+        }
+
+        // Animated Battery Percentage Loop + Passenger Loop
+        let b1 = 68, b2 = 34;
+        setInterval(() => {
+            b1 = b1 >= 100 ? 62 : b1 + 1;
+            b2 = b2 >= 100 ? 34 : b2 + 1;
+            document.getElementById('bat-text-1').textContent = b1 + '%';
+            document.getElementById('bat-bar-1').setAttribute('width', Math.max(8, (b1 / 100) * 50));
+            document.getElementById('bat-text-2').textContent = b2 + '%';
+            document.getElementById('bat-bar-2').setAttribute('width', Math.max(8, (b2 / 100) * 50));
+        }, 1200);
+
+        setInterval(stepPassengers, 40);
+
+        // ==========================================
+        // FINANCIAL SIMULATOR & CHARTS
+        // ==========================================
+        function initCharts() {
+            revenueChart = new Chart(document.getElementById('revenueChart').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: ['กรณีต่ำ (10 คัน)', 'กรณีกลาง (20 คัน)', 'กรณีสูง (30 คัน)'],
+                    datasets: [
+                        { label: 'รายได้ EV', data: [60000, 120000, 180000], backgroundColor: '#10b981', borderRadius: 8 },
+                        { label: 'รายได้ธุรกิจเสริม', data: [90000, 180000, 300000], backgroundColor: '#f59e0b', borderRadius: 8 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { font: { family: 'Prompt' } } } },
+                    scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, ticks: { callback: v => (v / 1000) + 'K' } } }
+                }
+            });
+
+            capitalChart = new Chart(document.getElementById('capitalChart').getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['เงินทุนส่วนตัว (800K)', 'สินเชื่อเป้าหมาย (1.5M)', 'ร่วมลงทุนเพิ่ม (700K)'],
+                    datasets: [{ data: [800000, 1500000, 700000], backgroundColor: ['#059669', '#0d9488', '#f59e0b'], borderWidth: 2, borderColor: '#fff' }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, cutout: '62%',
+                    plugins: { legend: { position: 'bottom', labels: { font: { family: 'Prompt', size: 11 } } } }
+                }
+            });
+
+            capexBreakdownChart = new Chart(document.getElementById('capexBreakdownChart').getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: [
+                        '1. เครื่องชาร์จ AC/DC',
+                        '2. หม้อแปลงไฟฟ้า (PEA)',
+                        '3. งานโยธา & หลังคา',
+                        '4. ออกแบบ & เอกสาร',
+                        '5. ค่าเช่าพื้นที่ (เดือนแรก)',
+                        '6. ห้องรับรอง & ห้องน้ำ'
+                    ],
+                    datasets: [{
+                        data: capexTiers.mid,
+                        backgroundColor: ['#0ea5e9', '#10b981', '#38bdf8', '#334155', '#f59e0b', '#14b8a6'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '58%',
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            breakevenChart = new Chart(document.getElementById('breakevenChart').getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: ['ปีที่ 0 (ลงทุน)', 'ปีที่ 1', 'ปีที่ 2', 'ปีที่ 3', 'ปีที่ 4', 'ปีที่ 5'],
+                    datasets: [
+                        {
+                            label: 'กำไรสะสมสุทธิ (บาท)',
+                            data: [-1912000, -1400000, -900000, -400000, 100000, 600000],
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.3,
+                            pointRadius: 5,
+                            pointBackgroundColor: '#059669'
+                        },
+                        {
+                            label: 'เส้นจุดคุ้มทุน (0 บาท)',
+                            data: [0, 0, 0, 0, 0, 0],
+                            borderColor: '#94a3b8',
+                            borderWidth: 2,
+                            borderDash: [6, 6],
+                            pointRadius: 0,
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom', labels: { font: { family: 'Prompt' } } } },
+                    scales: {
+                        y: {
+                            ticks: { callback: v => (v / 1000000).toFixed(1) + 'M' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function setCapexTier(tier) {
+            currentCapexTier = tier;
+            ['min', 'mid', 'max'].forEach(t => {
+                const btn = document.getElementById('capex-btn-' + t);
+                if (!btn) return;
+                btn.className = t === tier
+                    ? 'px-3.5 py-1.5 rounded-full text-xs font-bold transition bg-white text-sky-600 shadow-sm'
+                    : 'px-3.5 py-1.5 rounded-full text-xs font-bold transition text-slate-600 hover:text-slate-900';
+            });
+            const vals = capexTiers[tier];
+            const total = vals.reduce((a, b) => a + b, 0);
+            vals.forEach((v, i) => setTextIfExists('cb-val-' + i, fmt(v) + ' ฿'));
+            setTextIfExists('cb-total', fmt(total) + ' ฿');
+            if (capexBreakdownChart) {
+                capexBreakdownChart.data.datasets[0].data = vals;
+                capexBreakdownChart.update();
+            }
+            updateSimulator();
+        }
+
+        function updateSimulator() {
+            const cars = parseFloat(document.getElementById('sl-cars').value);
+            const kwh = parseFloat(document.getElementById('sl-kwh').value);
+            const price = parseFloat(document.getElementById('sl-price').value);
+            const cost = parseFloat(document.getElementById('sl-cost').value);
+            const cafeDay = parseFloat(document.getElementById('sl-cafe').value);
+            const opex = parseFloat(document.getElementById('sl-opex').value);
+
+            document.getElementById('val-cars').innerText = cars;
+            document.getElementById('val-kwh').innerText = kwh;
+            document.getElementById('val-price').innerText = price.toFixed(2);
+            document.getElementById('val-cost').innerText = cost.toFixed(2);
+            document.getElementById('val-cafe').innerText = fmt(cafeDay);
+            document.getElementById('val-opex').innerText = fmt(opex);
+
+            // Add-on Calculations
+            let addonCostTotal = 0;
+            let extraAddonRev = 0;
+            let extraAddonGp = 0;
+            selectedAddons.forEach(k => {
+                addonCostTotal += addonMeta[k].cost;
+                extraAddonRev += addonMeta[k].revPerMonth;
+                extraAddonGp += addonMeta[k].revPerMonth * addonMeta[k].gpRate;
+            });
+
+            const monthlyUnits = cars * kwh * 30;
+            const evRev = monthlyUnits * price;
+            const evGp = evRev - (monthlyUnits * cost);
+
+            const baseCafeRev = cafeDay * 30;
+            const totalAddonRev = baseCafeRev + extraAddonRev;
+            const totalAddonGp = (baseCafeRev * 0.45) + extraAddonGp;
+
+            const totalRev = evRev + totalAddonRev;
+            const netCf = (evGp + totalAddonGp) - opex;
+            const totalCapex = 1550000 + addonCostTotal;
+
+            // Update Break-even Chart (Cumulative Profit over 5 Years)
+            const tierCapex = capexTiers[currentCapexTier].reduce((a, b) => a + b, 0);
+            if (breakevenChart) {
+                const annualNet = netCf * 12;
+                breakevenChart.data.datasets[0].data = [
+                    -tierCapex,
+                    -tierCapex + annualNet,
+                    -tierCapex + annualNet * 2,
+                    -tierCapex + annualNet * 3,
+                    -tierCapex + annualNet * 4,
+                    -tierCapex + annualNet * 5
+                ];
+                breakevenChart.update();
+            }
+
+            setTextIfExists('footer-addon-budget', '+' + fmt(addonCostTotal) + ' ฿');
+            setTextIfExists('kpi-total-rev', '฿' + fmt(totalRev));
+            setTextIfExists('kpi-ev-gp', '฿' + fmt(evGp));
+            setTextIfExists('kpi-ev-units', fmt(monthlyUnits) + ' kWh / เดือน');
+            setTextIfExists('kpi-kwh-month', fmt(monthlyUnits) + ' kWh');
+            setTextIfExists('kpi-kwh-day', fmt(cars * kwh) + ' kWh / วัน');
+            setTextIfExists('kpi-addon-gp', '฿' + fmt(totalAddonGp));
+            setTextIfExists('kpi-addon-rev', 'ยอดขาย ฿' + fmt(totalAddonRev) + ' / เดือน');
+            setTextIfExists('kpi-opex-note', '฿' + fmt(opex));
+            setTextIfExists('kpi-total-capex-note', 'งบรวม ~฿' + (totalCapex / 1000000).toFixed(2) + ' ลบ.');
+
+            const netCard = document.getElementById('kpi-net-card');
+            const netCfEl = document.getElementById('kpi-net-cf');
+            const pbEl = document.getElementById('kpi-payback');
+            const footerPb = document.getElementById('footer-payback');
+
+            if (netCf > 0) {
+                const yrs = totalCapex / (netCf * 12);
+                const yrsText = yrs > 20 ? '> 20 ปี' : '~' + yrs.toFixed(1) + ' ปี';
+                if (netCfEl) {
+                    netCfEl.innerText = '+฿' + fmt(netCf);
+                    netCfEl.className = 'text-2xl font-bold text-emerald-700 font-heading';
+                }
+                if (netCard) netCard.className = 'bg-emerald-50 rounded-2xl p-5 border border-emerald-200 shadow-sm hover-lift';
+                if (pbEl) pbEl.innerText = yrsText;
+                if (footerPb) footerPb.innerText = yrsText;
+                setTextIfExists('be-badge-text', yrsText);
+            } else {
+                if (netCfEl) {
+                    netCfEl.innerText = '-฿' + fmt(Math.abs(netCf));
+                    netCfEl.className = 'text-2xl font-bold text-rose-600 font-heading';
+                }
+                if (netCard) netCard.className = 'bg-rose-50 rounded-2xl p-5 border border-rose-200 shadow-sm hover-lift';
+                if (pbEl) pbEl.innerText = 'ยังไม่คืนทุน';
+                if (footerPb) footerPb.innerText = 'ยังไม่คืนทุน';
+                setTextIfExists('be-badge-text', 'ยังไม่คืนทุน');
+            }
+        }
+
+        function applyScenario(type) {
+            ['low', 'mid', 'high'].forEach(b => {
+                document.getElementById('btn-sc-' + b).className = b === type
+                    ? 'px-3 py-1.5 rounded-xl text-xs font-medium bg-emerald-600 text-white shadow-sm transition flex items-center gap-1.5'
+                    : 'px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-emerald-50 text-slate-700 transition flex items-center gap-1.5';
+            });
+            document.getElementById('sl-cars').value = type === 'low' ? 10 : (type === 'mid' ? 20 : 30);
+            document.getElementById('sl-cafe').value = type === 'low' ? 3000 : (type === 'mid' ? 6000 : 10000);
+            document.getElementById('sl-kwh').value = 25;
+            document.getElementById('sl-price').value = 8.0;
+            document.getElementById('sl-cost').value = 4.5;
+            document.getElementById('sl-opex').value = 94000;
+            updateSimulator();
+        }
+
+        function switchTab(tabId) {
+            if (tabId === 'tab-funding') {
+                const sec = document.getElementById('funding-section');
+                if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                return;
+            }
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.remove('hidden');
+            document.getElementById('tbtn-' + tabId).classList.add('active');
+        }
+
+        function toggleAccordion(btn) {
+            const item = btn.parentElement;
+            const active = item.classList.contains('active');
+            document.querySelectorAll('.accordion-item').forEach(i => i.classList.remove('active'));
+            if (!active) item.classList.add('active');
+        }
+
+        function switchFundingTab(tabId) {
+            document.querySelectorAll('.f-panel').forEach(p => p.classList.add('hidden'));
+            document.querySelectorAll('.f-tab-btn').forEach(b => {
+                b.className = 'f-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 bg-white text-slate-700 hover:border-teal-400 transition';
+            });
+            document.getElementById(tabId).classList.remove('hidden');
+            document.getElementById('fbtn-' + tabId).className = 'f-tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-teal-600 bg-teal-500 text-white shadow-md shadow-teal-200/80 ring-2 ring-teal-300/60 transition';
+        }
+
+        window.onload = function () {
+            initCharts();
+            renderSceneAddons();
+            updateSimulator();
+            triggerPassengerVisit(1);
+            triggerPassengerVisit(2);
+        };
+    </script>
+</body>
+</html>
